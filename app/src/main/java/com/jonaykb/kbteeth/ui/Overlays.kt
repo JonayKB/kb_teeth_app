@@ -57,8 +57,6 @@ sealed interface Overlay {
     data class Timer(val startedAt: Long) : Overlay
 }
 
-const val BRUSH_DURATION_MS = 120_000L
-private val ZONES = listOf("Arriba · derecha", "Arriba · izquierda", "Abajo · izquierda", "Abajo · derecha")
 
 @Composable
 fun OverlayHost(
@@ -91,7 +89,7 @@ fun OverlayHost(
                     onDismiss,
                 )
                 is Overlay.Invalid -> MessageView(Glyphs.Cross, p.warn, current.title, current.message, onDismiss)
-                is Overlay.Timer -> TimerView(current.startedAt, onTimerDone, onTimerCancel, onZoneChange)
+                is Overlay.Timer -> BrushGuideView(current.startedAt, onTimerDone, onTimerCancel, onZoneChange)
             }
         }
     }
@@ -107,7 +105,7 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
         launch { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
         ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
         check.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
-        delay(4_500)
+        delay(7_000)
         onDismiss()
     }
     Column(
@@ -151,7 +149,12 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
             Chip("${s.today.coerceAtMost(2)} de 2 hoy")
             if (s.streak > 0) Chip("Racha: ${s.streak} días", color = p.bg, background = p.ink)
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Escupe la pasta y no te enjuagues con agua: así el flúor sigue actuando.",
+            style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
         Text("Toca para cerrar", style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
 }
@@ -176,78 +179,6 @@ private fun MessageView(glyph: ImageVector, tint: Color, title: String, message:
         Text(message, style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         KbButton("Entendido", onDismiss)
-    }
-}
-
-@Composable
-private fun TimerView(startedAt: Long, onDone: () -> Unit, onCancel: () -> Unit, onZoneChange: () -> Unit) {
-    val p = Kb.colors
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(startedAt) {
-        var lastZone = -1
-        while (true) {
-            now = System.currentTimeMillis()
-            val elapsed = now - startedAt
-            if (elapsed >= BRUSH_DURATION_MS) { onDone(); break }
-            val zone = (elapsed / (BRUSH_DURATION_MS / 4)).toInt()
-            if (lastZone != -1 && zone != lastZone) onZoneChange()
-            lastZone = zone
-            delay(100)
-        }
-    }
-    val elapsed = (now - startedAt).coerceIn(0, BRUSH_DURATION_MS)
-    val remaining = ((BRUSH_DURATION_MS - elapsed + 999) / 1000).toInt()
-    val zone = (elapsed / (BRUSH_DURATION_MS / 4)).toInt().coerceAtMost(3)
-
-    Column(
-        Modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Eyebrow("Cepillando")
-        Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = size.minDimension * 0.06f
-                val tl = Offset(stroke, stroke)
-                val sz = Size(size.width - 2 * stroke, size.height - 2 * stroke)
-                drawArc(p.surfaceAlt, 0f, 360f, false, tl, sz, style = Stroke(stroke))
-                drawArc(
-                    p.accent, -90f, 360f * elapsed / BRUSH_DURATION_MS, false, tl, sz,
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("%d:%02d".format(remaining / 60, remaining % 60), style = MaterialTheme.typography.displayLarge, color = p.ink)
-                MouthMap(zone)
-            }
-        }
-        Text(ZONES[zone], style = MaterialTheme.typography.headlineSmall, color = p.ink)
-        Text(
-            "30 segundos por zona. Si cancelas, no cuenta.",
-            style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(4.dp))
-        GhostButton("Cancelar", onCancel)
-    }
-}
-
-/** Boca vista de frente dividida en 4 zonas; la actual resaltada. */
-@Composable
-private fun MouthMap(active: Int) {
-    val p = Kb.colors
-    Canvas(Modifier.size(width = 96.dp, height = 56.dp).padding(top = 8.dp)) {
-        val gap = 6f
-        val w = (size.width - gap) / 2f
-        val h = (size.height - gap) / 2f
-        // Orden de las zonas: arriba-derecha (de la persona = izquierda en pantalla), arriba-izq, abajo-izq, abajo-der.
-        val cells = listOf(Offset(0f, 0f), Offset(w + gap, 0f), Offset(w + gap, h + gap), Offset(0f, h + gap))
-        cells.forEachIndexed { i, o ->
-            drawRoundRect(
-                if (i == active) p.accent else if (i < active) p.accent.copy(alpha = 0.3f) else p.surfaceAlt,
-                topLeft = o, size = Size(w, h),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f),
-            )
-        }
     }
 }
 
