@@ -87,6 +87,7 @@ object Planner {
 
         Kind.entries.forEach { schedule(context, it, store.load(it).at) }
         scheduleTick(context, now + TICK_EVERY)
+        com.jonaykb.kbteeth.widget.TodayWidget.updateAll(context)
     }
 
     fun canExact(context: Context): Boolean {
