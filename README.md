@@ -24,15 +24,15 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
   La notificación no tiene botón de "hecho", así que no se puede hacer trampa desde la cama.
 - **Espera entre registros** (3 h por defecto): la etiqueta no cuenta dos veces seguidas.
   Mantener el móvil sobre la etiqueta solo cuenta como una lectura.
-- **Guía de cepillado de 2 minutos** con animación 3D de la boca: 13 pasos (cara de fuera, de dentro y de
-  masticar de cada zona, y la lengua), con la cámara girando hacia la zona y el cepillo haciendo el movimiento
+- **Guía de cepillado de 2 minutos** con animación 3D de la boca: 13 pasos (primero la cara de fuera de las
+  4 zonas, luego la de masticar, después la de dentro y por último la lengua), con la cámara girando hacia la zona y el cepillo haciendo el movimiento
   recomendado. El lavado cuenta al terminarla. Basada en las recomendaciones de la
   [ADA](https://www.mouthhealthy.org/all-topics-a-z/brushing-your-teeth/), el
   [NHS](https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/) y la técnica de Bass modificada.
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
-- **Widget** con los lavados de hoy y el próximo aviso.
+- **Widget** con el mismo diseño que la app (anillo de mañana y noche, estado del día, próximo aviso y racha).
 - **Tema claro y oscuro** (o el del sistema).
 
 Todo se puede ajustar en *Ajustes*.
