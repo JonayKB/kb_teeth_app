@@ -28,6 +28,8 @@ escanea la etiqueta NFC del baño.
     temporizador, registro correcto, espera, etiqueta no válida).
     - `Theme.kt`: paleta propia clara/oscura y tipografías (Space Grotesk + Manrope en `res/font`).
     - `Glyphs.kt`: gráficos vectoriales propios. **No usar emojis ni librerías de iconos.**
+    - `BrushGuide.kt`: pasos de la guía de cepillado (ADA/NHS/Bass modificada) y mapa de zonas.
+    - `Mouth3D.kt`: motor 3D mínimo propio (mallas, cámara, luz, orden de pintor) para la boca animada.
     - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha y estadísticas. `Feedback.kt`: vibración y sonido.
   - `widget/TodayWidget.kt`: widget de pantalla de inicio.
 
