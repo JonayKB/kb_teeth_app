@@ -29,6 +29,11 @@ data class ReminderState(
     val doneFor: Long = 0L,
 )
 
+fun isXiaomi(): Boolean =
+    listOf(android.os.Build.MANUFACTURER, android.os.Build.BRAND).any {
+        it.equals("xiaomi", true) || it.equals("redmi", true) || it.equals("poco", true)
+    }
+
 /** Todo lo que guarda la app, en SharedPreferences. */
 class Store(context: Context) {
     private val p: SharedPreferences =
@@ -42,6 +47,11 @@ class Store(context: Context) {
     var maxNags by int("maxNags", 8)
     /** Hora de despertar (minutos desde las 00:00) si no hay ninguna alarma próxima. */
     var fallbackWakeMin by int("fallbackWakeMin", 9 * 60)
+    /**
+     * Minutos que se suman a la alarma detectada cuando falta más de ese tiempo para ella.
+     * Los Xiaomi (MIUI/HyperOS) comunican la alarma 1 h antes de la real hasta que falta menos de 1 h.
+     */
+    var alarmFixMin by int("alarmFixMin", if (isXiaomi()) 60 else 0)
     /** Tiempo mínimo entre dos registros con la etiqueta. */
     var cooldownMin by int("cooldownMin", 180)
     /** 0 = sistema, 1 = claro, 2 = oscuro. */

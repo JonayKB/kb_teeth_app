@@ -73,7 +73,7 @@ fun ignoresBattery(context: Context) =
 
 /** Nombre de la app que puso la alarma, para saber de dónde sale. */
 fun appName(context: Context, pkg: String?): String {
-    if (pkg == null) return "app desconocida"
+    if (pkg == null) return "app del reloj"
     return runCatching {
         val pm = context.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
@@ -349,6 +349,12 @@ private fun RemindersSection(store: Store, onChanged: () -> Unit) {
         Stepper(
             "Sin alarma, despierto a las", store.fallbackWakeMin, ::minutesLabel, 15, 0, 24 * 60 - 15,
         ) { set { store.fallbackWakeMin = it } }
+        Hairline()
+        Stepper(
+            "Corregir alarma", store.alarmFixMin, { if (it == 0) "No" else "+${durationLabel(it)}" }, 15, 0, 120,
+            detail = if (com.jonaykb.kbteeth.data.isXiaomi()) "Tu Xiaomi da la alarma 1 h antes de la real"
+            else "Si la alarma detectada sale antes de la real",
+        ) { set { store.alarmFixMin = it } }
     }
 }
 

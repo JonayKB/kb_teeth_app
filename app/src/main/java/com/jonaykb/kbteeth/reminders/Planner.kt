@@ -35,7 +35,9 @@ object Planner {
     fun nextWake(context: Context, store: Store, now: Long = System.currentTimeMillis()): Wake {
         val am = context.getSystemService(AlarmManager::class.java)
         val info = am.nextAlarmClock
-        val alarm = info?.triggerTime
+        val raw = info?.triggerTime
+        val fix = store.alarmFixMin * MIN
+        val alarm = if (raw != null && fix > 0 && raw - now > fix) raw + fix else raw
         if (alarm != null && alarm > now && alarm - now <= 30 * 60 * MIN) {
             return Wake(alarm, true, info.showIntent?.creatorPackage)
         }
