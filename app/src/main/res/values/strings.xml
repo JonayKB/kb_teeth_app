@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KB Teeth</string>
-    <string name="widget_description">Lavados de hoy y próximo aviso</string>
+    <string name="widget_description">Lavados de hoy, próximo aviso y racha</string>
+    <string name="widget_small_description">Lavados de hoy</string>
+    <string name="widget_large_description">Lavados de hoy y la última semana</string>
+    <string name="widget_small_label">KB Teeth · pequeño</string>
+    <string name="widget_medium_label">KB Teeth · mediano</string>
+    <string name="widget_large_label">KB Teeth · grande</string>
 </resources>
