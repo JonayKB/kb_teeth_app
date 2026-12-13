@@ -3,7 +3,6 @@ name: Build APK
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -28,8 +27,16 @@ jobs:
         with:
           name: kb-teeth-apk
           path: kb-teeth.apk
+      - name: Read version
+        id: version
+        run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+      # Cada push a main publica una release sola: no hay que crear tags a mano.
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.name }}-build.${{ github.run_number }}
+          name: KB Teeth ${{ steps.version.outputs.name }} (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          make_latest: 'true'
           files: kb-teeth.apk
