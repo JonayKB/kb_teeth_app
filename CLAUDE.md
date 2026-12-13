@@ -34,4 +34,5 @@ escanea la etiqueta NFC del baño.
 
 El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Se firma con `keystore/debug.keystore`
 (clave fija, sin valor secreto) para poder actualizar la app instalada con cualquier build.
-GitHub Actions compila el APK en cada push y lo adjunta a la release al crear un tag `v*`.
+GitHub Actions compila el APK en cada push a `main` y publica sola una release `v<versionName>-build.<n>`
+(no se crean tags a mano). Enlace fijo: `releases/latest/download/kb-teeth.apk`.

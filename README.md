@@ -17,9 +17,10 @@ Todo se puede ajustar en *Ajustes*.
 
 ## Instalación
 
-1. Descarga `kb-teeth.apk` de la última *Release* (o del artefacto de la última ejecución en *Actions*).
+1. Descarga el APK desde el móvil: <https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk>
+   (cada push a `main` publica una release nueva automáticamente).
 2. Ábrelo en el móvil y permite instalar apps de origen desconocido.
-3. En **Ajustes** de la app: da los permisos, activa el NFC y escribe la etiqueta.
+3. Abre la app: te irá pidiendo los permisos que necesita. Luego, en **Ajustes**, escribe la etiqueta.
 4. Pega la etiqueta junto al lavabo o el cepillo.
 
 Etiquetas recomendadas: **NTAG213** o **NTAG215**.
