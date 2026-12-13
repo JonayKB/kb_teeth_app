@@ -52,6 +52,10 @@ class Store(context: Context) {
     var feedbackSound: Boolean
         get() = p.getBoolean("feedbackSound", true)
         set(v) { p.edit().putBoolean("feedbackSound", v).commit() }
+    /** Última vez que se acercó la etiqueta (para ignorar lecturas repetidas al mantener el móvil). */
+    var tagSeenAt: Long
+        get() = p.getLong("tagSeenAt", 0L)
+        set(v) { p.edit().putLong("tagSeenAt", v).commit() }
     /** Inicio del temporizador de 2 minutos en curso (0 = ninguno). */
     var timerStartedAt: Long
         get() = p.getLong("timerStartedAt", 0L)

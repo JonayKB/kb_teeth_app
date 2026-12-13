@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
-        if (write.value.writing) enableWriter()
+        if (write.value.writing) enableWriter() else enableReader()
         askNextPermission()
     }
 
@@ -123,11 +123,22 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
         setIntent(Intent(this, MainActivity::class.java))
-        val store = Store(this)
-        val token = NfcTags.readToken(intent)
-        val now = System.currentTimeMillis()
+        onTagScanned(NfcTags.readToken(intent))
+    }
 
-        if (overlay.value is Overlay.Timer) return // ya se está cepillando
+    /**
+     * Mantener el móvil sobre la etiqueta hace que Android la lea una y otra vez. Solo se atiende
+     * la primera lectura: las siguientes se ignoran hasta que la etiqueta lleve [TAG_DEBOUNCE_MS]
+     * sin acercarse (cada lectura ignorada reinicia la cuenta), y también mientras hay una pantalla
+     * de resultado abierta.
+     */
+    private fun onTagScanned(token: String?) {
+        val store = Store(this)
+        val now = System.currentTimeMillis()
+        val repeated = now - store.tagSeenAt < TAG_DEBOUNCE_MS
+        store.tagSeenAt = now
+        if (repeated || overlay.value != null) return
+
         when {
             token == null -> reject(Overlay.Invalid("Etiqueta desconocida", "Esta etiqueta no es de KB Teeth."))
             store.tagToken == null || token != store.tagToken -> reject(
@@ -242,7 +253,20 @@ class MainActivity : ComponentActivity() {
 
     private fun stopWrite() {
         write.value = write.value.copy(writing = false)
-        NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this)
+        enableReader()
+    }
+
+    /**
+     * Con la app abierta se lee en modo lector: Android comprueba que la etiqueta sigue cerca y no
+     * la vuelve a entregar hasta que se aparta.
+     */
+    private fun enableReader() {
+        val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
+        val extras = Bundle().apply { putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 1_000) }
+        adapter.enableReaderMode(this, { tag ->
+            val token = NfcTags.readToken(tag)
+            runOnUiThread { onTagScanned(token) }
+        }, READER_FLAGS, extras)
     }
 
     private fun enableWriter() {
@@ -250,9 +274,7 @@ class MainActivity : ComponentActivity() {
             write.value = WriteState(false, "Este móvil no tiene NFC.", false)
             return
         }
-        val flags = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
-            NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V
-        adapter.enableReaderMode(this, ::onTagToWrite, flags, null)
+        adapter.enableReaderMode(this, ::onTagToWrite, READER_FLAGS, null)
     }
 
     private fun onTagToWrite(tag: Tag) {
@@ -270,8 +292,14 @@ class MainActivity : ComponentActivity() {
                     WriteState(false, "No se pudo escribir: ${it.message ?: "error desconocido"}", false)
                 },
             )
-            NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this)
+            enableReader()
             version.intValue++
         }
+    }
+
+    private companion object {
+        const val TAG_DEBOUNCE_MS = 5_000L
+        const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
+            NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V
     }
 }

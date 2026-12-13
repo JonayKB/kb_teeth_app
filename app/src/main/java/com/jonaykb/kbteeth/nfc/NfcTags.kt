@@ -31,11 +31,17 @@ object NfcTags {
         val messages = IntentCompat.getParcelableArrayExtra(
             intent, NfcAdapter.EXTRA_NDEF_MESSAGES, NdefMessage::class.java
         ) ?: return null
-        return messages.filterIsInstance<NdefMessage>()
-            .flatMap { it.records.toList() }
-            .firstOrNull { it.tnf == NdefRecord.TNF_EXTERNAL_TYPE && String(it.type, Charsets.US_ASCII) == FULL_TYPE }
-            ?.let { String(it.payload, Charsets.UTF_8) }
+        return messages.filterIsInstance<NdefMessage>().firstNotNullOfOrNull { readToken(it) }
     }
+
+    fun readToken(message: NdefMessage): String? = message.records
+        .firstOrNull { it.tnf == NdefRecord.TNF_EXTERNAL_TYPE && String(it.type, Charsets.US_ASCII) == FULL_TYPE }
+        ?.let { String(it.payload, Charsets.UTF_8) }
+
+    /** Lee el código directamente de una etiqueta (modo lector). */
+    fun readToken(tag: Tag): String? = runCatching {
+        Ndef.get(tag)?.cachedNdefMessage?.let { readToken(it) }
+    }.getOrNull()
 
     /** Escribe [message] en la etiqueta. Se llama fuera del hilo principal. */
     fun write(tag: Tag, message: NdefMessage): Result<Unit> = runCatching {
