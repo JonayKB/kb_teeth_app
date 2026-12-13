@@ -51,6 +51,10 @@ class Store(context: Context) {
         get() = p.getBoolean("tagWritten", false)
         set(v) { p.edit().putBoolean("tagWritten", v).commit() }
 
+    var batteryAsked: Boolean
+        get() = p.getBoolean("batteryAsked", false)
+        set(v) { p.edit().putBoolean("batteryAsked", v).commit() }
+
     fun ensureToken(): String = tagToken ?: UUID.randomUUID().toString().also { tagToken = it }
 
     // --- Registro de lavados ---
