@@ -24,7 +24,12 @@ escanea la etiqueta NFC del baño.
   - `reminders/Reminders.kt`: qué pasa cuando salta un aviso y cuando se registra un lavado.
   - `reminders/Notifier.kt`, `reminders/Receivers.kt`: notificaciones y broadcasts.
   - `nfc/NfcTags.kt`: formato, lectura y escritura de la etiqueta.
-  - `ui/`: pantallas Compose (Inicio, Historial, Ajustes).
+  - `ui/`: pantallas Compose (Hoy, Historial, Ajustes) y capas a pantalla completa (`Overlays.kt`:
+    temporizador, registro correcto, espera, etiqueta no válida).
+    - `Theme.kt`: paleta propia clara/oscura y tipografías (Space Grotesk + Manrope en `res/font`).
+    - `Glyphs.kt`: gráficos vectoriales propios. **No usar emojis ni librerías de iconos.**
+    - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha y estadísticas. `Feedback.kt`: vibración y sonido.
+  - `widget/TodayWidget.kt`: widget de pantalla de inicio.
 
 ## Compilar
 
