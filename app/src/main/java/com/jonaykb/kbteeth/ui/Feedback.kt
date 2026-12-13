@@ -23,8 +23,16 @@ object Feedback {
         tone(context, ToneGenerator.TONE_PROP_NACK, 260)
     }
 
-    fun tick(context: Context) {
-        vibrate(context, longArrayOf(0, 25), intArrayOf(0, 140))
+    /** Cambio de zona durante el cepillado: dos golpes cortos y fuertes ("ta-ta"). */
+    fun zoneChange(context: Context) {
+        vibrate(context, longArrayOf(0, 70, 90, 70), intArrayOf(0, 255, 0, 255))
+        tone(context, ToneGenerator.TONE_PROP_BEEP, 90)
+    }
+
+    /** Cambio de cara (fuera → masticar → dentro → lengua): dos cortos y uno largo ("ta-ta-taaa"). */
+    fun surfaceChange(context: Context) {
+        vibrate(context, longArrayOf(0, 60, 80, 60, 80, 260), intArrayOf(0, 200, 0, 200, 0, 255))
+        tone(context, ToneGenerator.TONE_PROP_BEEP2, 200)
     }
 
     fun start(context: Context) {

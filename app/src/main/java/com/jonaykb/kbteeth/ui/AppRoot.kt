@@ -58,7 +58,7 @@ fun AppRoot(
     onDismissOverlay: () -> Unit,
     onTimerDone: () -> Unit,
     onTimerCancel: () -> Unit,
-    onZoneChange: () -> Unit,
+    onZoneChange: (Boolean) -> Unit,
     write: WriteState,
     onStartWrite: () -> Unit,
     onCancelWrite: () -> Unit,

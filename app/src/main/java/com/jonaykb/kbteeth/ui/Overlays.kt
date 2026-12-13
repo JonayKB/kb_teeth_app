@@ -64,7 +64,7 @@ fun OverlayHost(
     onDismiss: () -> Unit,
     onTimerDone: () -> Unit,
     onTimerCancel: () -> Unit,
-    onZoneChange: () -> Unit,
+    onZoneChange: (Boolean) -> Unit,
 ) {
     AnimatedContent(
         targetState = overlay,

@@ -79,7 +79,9 @@ class MainActivity : ComponentActivity() {
                     onDismissOverlay = { overlay.value = null },
                     onTimerDone = ::finishTimer,
                     onTimerCancel = ::cancelTimer,
-                    onZoneChange = { Feedback.tick(this) },
+                    onZoneChange = { newSurface ->
+                        if (newSurface) Feedback.surfaceChange(this) else Feedback.zoneChange(this)
+                    },
                     write = write.value,
                     onStartWrite = ::startWrite,
                     onCancelWrite = ::stopWrite,

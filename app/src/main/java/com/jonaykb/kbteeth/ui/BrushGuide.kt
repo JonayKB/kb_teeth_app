@@ -109,7 +109,8 @@ private fun stepAt(elapsedMs: Long): Pair<Int, Long> {
 }
 
 @Composable
-fun BrushGuideView(startedAt: Long, onDone: () -> Unit, onCancel: () -> Unit, onStepChange: () -> Unit) {
+/** @param onStepChange se llama al pasar de paso; `true` si además cambia la cara (fuera → masticar → dentro → lengua). */
+fun BrushGuideView(startedAt: Long, onDone: () -> Unit, onCancel: () -> Unit, onStepChange: (Boolean) -> Unit) {
     val p = Kb.colors
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(startedAt) {
@@ -119,7 +120,7 @@ fun BrushGuideView(startedAt: Long, onDone: () -> Unit, onCancel: () -> Unit, on
             val elapsed = now - startedAt
             if (elapsed >= BRUSH_DURATION_MS) { onDone(); break }
             val step = stepAt(elapsed).first
-            if (lastStep != -1 && step != lastStep) onStepChange()
+            if (lastStep != -1 && step != lastStep) onStepChange(BRUSH_STEPS[step].surface != BRUSH_STEPS[lastStep].surface)
             lastStep = step
             delay(100)
         }
