@@ -29,10 +29,15 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
   recomendado. El lavado cuenta al terminarla. Basada en las recomendaciones de la
   [ADA](https://www.mouthhealthy.org/all-topics-a-z/brushing-your-teeth/), el
   [NHS](https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/) y la técnica de Bass modificada.
+  Vibración propia al cambiar de zona (dos toques cortos) y otra más larga al cambiar de cara
+  (fuera, masticar, dentro, lengua), para no tener que mirar el móvil.
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
-- **Widget** con el mismo diseño que la app (anillo de mañana y noche, estado del día, próximo aviso y racha).
+- **Widgets** en tres tamaños con el mismo diseño que la app:
+  - Pequeño (2×2): anillo de mañana y noche, estado del día y próximo aviso.
+  - Mediano (4×1): además, la hora de cada lavado y la racha.
+  - Grande (4×2): además, los últimos 7 días.
 - **Tema claro y oscuro** (o el del sistema).
 
 Todo se puede ajustar en *Ajustes*.
