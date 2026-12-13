@@ -5,8 +5,6 @@ import com.jonaykb.kbteeth.data.Kind
 import com.jonaykb.kbteeth.data.Store
 
 object Reminders {
-    private const val DUPLICATE_WINDOW = 5 * 60_000L
-
     /** Salta el aviso de [kind]: comprueba si ya te lavaste los dientes y, si no, avisa e insiste. */
     fun fire(context: Context, kind: Kind) {
         val store = Store(context)
@@ -27,14 +25,22 @@ object Reminders {
         Planner.replan(context)
     }
 
-    /**
-     * Registra un lavado (desde la etiqueta NFC o el registro de emergencia).
-     * @return false si ya había uno registrado hace menos de 5 minutos.
-     */
-    fun recordBrush(context: Context, time: Long = System.currentTimeMillis()): Boolean {
+    /** Hasta cuándo no se puede volver a registrar (null = se puede ya). */
+    fun cooldownUntil(store: Store, now: Long = System.currentTimeMillis()): Long? {
+        val last = store.brushes().lastOrNull() ?: return null
+        val until = last + store.cooldownMin * 60_000L
+        return until.takeIf { it > now }
+    }
+
+    sealed interface Result {
+        data class Recorded(val time: Long) : Result
+        data class Cooldown(val last: Long, val until: Long) : Result
+    }
+
+    /** Registra un lavado (etiqueta NFC o registro de emergencia), respetando el tiempo de espera. */
+    fun recordBrush(context: Context, time: Long = System.currentTimeMillis()): Result {
         val store = Store(context)
-        val last = store.brushes().lastOrNull()
-        if (last != null && time - last < DUPLICATE_WINDOW) return false
+        cooldownUntil(store, time)?.let { return Result.Cooldown(store.brushes().last(), it) }
         store.addBrush(time)
         Kind.entries.forEach { kind ->
             val s = store.load(kind)
@@ -44,7 +50,7 @@ object Reminders {
             }
         }
         Planner.replan(context)
-        return true
+        return Result.Recorded(time)
     }
 
     private fun conclude(store: Store, kind: Kind) {

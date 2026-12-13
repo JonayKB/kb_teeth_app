@@ -42,6 +42,20 @@ class Store(context: Context) {
     var maxNags by int("maxNags", 8)
     /** Hora de despertar (minutos desde las 00:00) si no hay ninguna alarma próxima. */
     var fallbackWakeMin by int("fallbackWakeMin", 9 * 60)
+    /** Tiempo mínimo entre dos registros con la etiqueta. */
+    var cooldownMin by int("cooldownMin", 180)
+    /** 0 = sistema, 1 = claro, 2 = oscuro. */
+    var themeMode by int("themeMode", 0)
+    var timerEnabled: Boolean
+        get() = p.getBoolean("timerEnabled", true)
+        set(v) { p.edit().putBoolean("timerEnabled", v).commit() }
+    var feedbackSound: Boolean
+        get() = p.getBoolean("feedbackSound", true)
+        set(v) { p.edit().putBoolean("feedbackSound", v).commit() }
+    /** Inicio del temporizador de 2 minutos en curso (0 = ninguno). */
+    var timerStartedAt: Long
+        get() = p.getLong("timerStartedAt", 0L)
+        set(v) { p.edit().putLong("timerStartedAt", v).commit() }
 
     // --- Etiqueta NFC ---
     var tagToken: String?
