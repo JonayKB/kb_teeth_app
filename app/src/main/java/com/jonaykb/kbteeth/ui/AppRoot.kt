@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -82,15 +83,14 @@ fun AppRoot(
     }
 
     Box(Modifier.fillMaxSize().background(p.bg)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(Modifier.weight(1f)) {
-                when (tab) {
-                    Tab.HOME -> HomeScreen(version, onOpenSettings = { tab = Tab.SETTINGS })
-                    Tab.HISTORY -> HistoryScreen(version)
-                    Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange)
-                }
+        // El contenido ocupa toda la pantalla y la barra flota encima, sin fondo detrás.
+        Box(Modifier.fillMaxSize().statusBarsPadding()) {
+            when (tab) {
+                Tab.HOME -> HomeScreen(version, onOpenSettings = { tab = Tab.SETTINGS })
+                Tab.HISTORY -> HistoryScreen(version)
+                Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange)
             }
-            BottomBar(tab) { tab = it }
+            Box(Modifier.align(Alignment.BottomCenter)) { BottomBar(tab) { tab = it } }
         }
         OverlayHost(overlay, onDismissOverlay, onTimerDone, onTimerCancel, onZoneChange)
     }
@@ -101,6 +101,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val p = Kb.colors
     Row(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)
+            .shadow(18.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black, spotColor = Color.Black)
             .clip(RoundedCornerShape(32.dp)).background(p.surface).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -122,4 +123,10 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
             }
         }
     }
+}
+
+/** Hueco al final de cada pantalla para que la barra flotante no tape el último contenido. */
+@Composable
+fun BottomBarSpace() {
+    androidx.compose.foundation.layout.Spacer(Modifier.navigationBarsPadding().padding(bottom = 96.dp))
 }

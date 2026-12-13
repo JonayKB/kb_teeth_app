@@ -104,7 +104,7 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
             }
             Hairline()
         }
-        item { Spacer(Modifier.height(16.dp)) }
+        item { BottomBarSpace() }
     }
 }
 

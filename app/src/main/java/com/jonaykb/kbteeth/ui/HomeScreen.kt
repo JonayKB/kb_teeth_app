@@ -136,7 +136,7 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
                 color = p.muted,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        BottomBarSpace()
     }
 }
 

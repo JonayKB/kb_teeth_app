@@ -129,6 +129,7 @@ fun SettingsScreen(
             color = p.muted.copy(alpha = 0.6f),
             textAlign = TextAlign.Center,
         )
+        BottomBarSpace()
     }
 }
 
