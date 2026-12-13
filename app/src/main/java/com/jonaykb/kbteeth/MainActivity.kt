@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
                     onThemeChange = {
                         store.themeMode = it
                         themeMode.intValue = it
+                        com.jonaykb.kbteeth.widget.TodayWidget.updateAll(this)
                     },
                     prompt = prompt.value,
                     onPromptAccept = ::acceptPrompt,

@@ -5,8 +5,4 @@
     </style>
     <color name="ic_launcher_background">#0F9E7B</color>
     <color name="window_bg">#F2EFE7</color>
-    <color name="widget_bg">#FBFAF6</color>
-    <color name="widget_ink">#15171C</color>
-    <color name="widget_muted">#6F6D67</color>
-    <color name="widget_accent">#0F9E7B</color>
 </resources>
