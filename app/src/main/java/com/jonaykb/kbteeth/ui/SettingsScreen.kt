@@ -71,6 +71,15 @@ fun hasNotifications(context: Context) =
 fun ignoresBattery(context: Context) =
     context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
+/** Nombre de la app que puso la alarma, para saber de dónde sale. */
+fun appName(context: Context, pkg: String?): String {
+    if (pkg == null) return "app desconocida"
+    return runCatching {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault(pkg)
+}
+
 /** Lo que falta para que la app funcione bien. */
 fun missingSetup(context: Context, store: Store): List<String> = buildList {
     if (!hasNotifications(context)) add("Notificaciones")
@@ -160,7 +169,8 @@ private fun PermissionsSection(store: Store, onChanged: () -> Unit) {
         }
         PermissionRow(
             Glyphs.Alarm, "Tu alarma",
-            if (wake.fromAlarm) "Detectada: ${shortWhen(wake.time)}" else "No hay alarma en las próximas 30 h",
+            if (wake.fromAlarm) "Detectada: ${shortWhen(wake.time)} · ${appName(context, wake.source)}"
+            else "No hay alarma en las próximas 30 h",
             wake.fromAlarm, action = null,
         ) {}
         PermissionRow(

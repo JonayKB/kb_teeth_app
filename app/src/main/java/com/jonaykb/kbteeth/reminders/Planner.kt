@@ -29,12 +29,16 @@ object Planner {
     private const val TICK_REQUEST = 3
     private const val TICK_EVERY = 2 * 60 * MIN
 
-    data class Wake(val time: Long, val fromAlarm: Boolean)
+    /** @param source paquete de la app que puso la alarma (null si no se sabe o no hay alarma). */
+    data class Wake(val time: Long, val fromAlarm: Boolean, val source: String? = null)
 
     fun nextWake(context: Context, store: Store, now: Long = System.currentTimeMillis()): Wake {
         val am = context.getSystemService(AlarmManager::class.java)
-        val alarm = am.nextAlarmClock?.triggerTime
-        if (alarm != null && alarm > now && alarm - now <= 30 * 60 * MIN) return Wake(alarm, true)
+        val info = am.nextAlarmClock
+        val alarm = info?.triggerTime
+        if (alarm != null && alarm > now && alarm - now <= 30 * 60 * MIN) {
+            return Wake(alarm, true, info.showIntent?.creatorPackage)
+        }
 
         val zone = ZoneId.systemDefault()
         val t = LocalTime.of(store.fallbackWakeMin / 60, store.fallbackWakeMin % 60)
