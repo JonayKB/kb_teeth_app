@@ -32,13 +32,13 @@ object Notifier {
 
         val store = Store(context)
         val (title, text) = when {
-            nags > 0 -> "⏰ Aún no te has lavado los dientes" to
+            nags > 0 -> "Aún no te has lavado los dientes" to
                 "Aviso ${nags + 1}. Ve al baño y acerca el móvil a la etiqueta."
-            kind == Kind.MORNING -> "🦷 Buenos días: toca lavarse los dientes" to
+            kind == Kind.MORNING -> "Buenos días: toca lavarse los dientes" to
                 "Ve al baño y acerca el móvil a la etiqueta NFC."
             else -> {
                 val bed = Planner.bedtimeFor(store, store.load(Kind.NIGHT).anchor)
-                "🌙 Prepárate para dormir" to
+                "Prepárate para dormir" to
                     "Lávate los dientes y a la cama sobre las ${formatTime(bed)}."
             }
         }

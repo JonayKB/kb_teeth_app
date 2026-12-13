@@ -3,15 +3,20 @@ package com.jonaykb.kbteeth
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.nfc.NfcAdapter
-import android.os.Build
-import android.provider.Settings
 import android.nfc.Tag
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.jonaykb.kbteeth.data.Store
@@ -20,18 +25,24 @@ import com.jonaykb.kbteeth.reminders.Notifier
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
 import com.jonaykb.kbteeth.ui.AppRoot
-import com.jonaykb.kbteeth.ui.KbTeethTheme
+import com.jonaykb.kbteeth.ui.BRUSH_DURATION_MS
+import com.jonaykb.kbteeth.ui.Feedback
+import com.jonaykb.kbteeth.ui.KbTheme
+import com.jonaykb.kbteeth.ui.Overlay
 import com.jonaykb.kbteeth.ui.PermissionPrompt
+import com.jonaykb.kbteeth.ui.Stats
+import com.jonaykb.kbteeth.ui.WriteState
 import com.jonaykb.kbteeth.ui.hasNotifications
 import com.jonaykb.kbteeth.ui.ignoresBattery
-import com.jonaykb.kbteeth.ui.formatTime
+import com.jonaykb.kbteeth.ui.isMorning
+import com.jonaykb.kbteeth.ui.today
 
 class MainActivity : ComponentActivity() {
     /** Cambia cada vez que algo se actualiza, para que la interfaz vuelva a leer los datos. */
     private val version = mutableIntStateOf(0)
-    private val scanMessage = mutableStateOf<String?>(null)
-    private val writing = mutableStateOf(false)
-    private val writeMessage = mutableStateOf<String?>(null)
+    private val themeMode = mutableIntStateOf(0)
+    private val overlay = mutableStateOf<Overlay?>(null)
+    private val write = mutableStateOf(WriteState(writing = false, message = null, ok = false))
     /** Aviso explicativo antes de mandar a una pantalla de ajustes del sistema. */
     private val prompt = mutableStateOf<PermissionPrompt?>(null)
     /** Permisos ya pedidos en esta apertura de la app, para no insistir en bucle. */
@@ -41,20 +52,42 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val store = Store(this)
+        themeMode.intValue = store.themeMode
         Notifier.ensureChannel(this)
         Planner.replan(this)
-        handleIntent(intent)
+        restoreTimer(store)
+        // Al girar la pantalla o abrir desde recientes no se vuelve a procesar la misma etiqueta.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) handleIntent(intent)
+
         setContent {
-            KbTeethTheme {
+            val dark = when (themeMode.intValue) {
+                1 -> false
+                2 -> true
+                else -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            KbTheme(dark) {
                 AppRoot(
                     version = version.intValue,
-                    scanMessage = scanMessage.value,
-                    onDismissScan = { scanMessage.value = null },
-                    writing = writing.value,
-                    writeMessage = writeMessage.value,
+                    overlay = overlay.value,
+                    onDismissOverlay = { overlay.value = null },
+                    onTimerDone = ::finishTimer,
+                    onTimerCancel = ::cancelTimer,
+                    onZoneChange = { Feedback.tick(this) },
+                    write = write.value,
                     onStartWrite = ::startWrite,
                     onCancelWrite = ::stopWrite,
                     onChanged = ::refresh,
+                    onThemeChange = {
+                        store.themeMode = it
+                        themeMode.intValue = it
+                    },
                     prompt = prompt.value,
                     onPromptAccept = ::acceptPrompt,
                     onPromptDismiss = { prompt.value = null; askNextPermission() },
@@ -71,7 +104,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
-        if (writing.value) enableWriter()
+        if (write.value.writing) enableWriter()
         askNextPermission()
     }
 
@@ -80,13 +113,90 @@ class MainActivity : ComponentActivity() {
         NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this)
     }
 
+    private fun refresh() {
+        Planner.replan(this)
+        version.intValue++
+    }
+
+    // ---------- Registro con la etiqueta ----------
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
+        setIntent(Intent(this, MainActivity::class.java))
+        val store = Store(this)
+        val token = NfcTags.readToken(intent)
+        val now = System.currentTimeMillis()
+
+        if (overlay.value is Overlay.Timer) return // ya se está cepillando
+        when {
+            token == null -> reject(Overlay.Invalid("Etiqueta desconocida", "Esta etiqueta no es de KB Teeth."))
+            store.tagToken == null || token != store.tagToken -> reject(
+                Overlay.Invalid("Etiqueta no válida", "Esta etiqueta ya no está activa. Escríbela de nuevo en Ajustes.")
+            )
+            else -> {
+                val until = Reminders.cooldownUntil(store, now)
+                when {
+                    until != null -> reject(Overlay.Cooldown(store.brushes().last(), until))
+                    store.timerEnabled -> {
+                        store.timerStartedAt = now
+                        Feedback.start(this)
+                        overlay.value = Overlay.Timer(now)
+                    }
+                    else -> record()
+                }
+            }
+        }
+        refresh()
+    }
+
+    private fun reject(o: Overlay) {
+        Feedback.reject(this)
+        overlay.value = o
+    }
+
+    private fun record() {
+        when (val r = Reminders.recordBrush(this)) {
+            is Reminders.Result.Recorded -> {
+                val stats = Stats(Store(this).brushes())
+                Feedback.success(this)
+                overlay.value = Overlay.Success(r.time, stats.count(today()), isMorning(r.time), stats.streak())
+            }
+            is Reminders.Result.Cooldown -> reject(Overlay.Cooldown(r.last, r.until))
+        }
+        refresh()
+    }
+
+    /** Si la app se cerró con el temporizador en marcha, se retoma (o se da por terminado). */
+    private fun restoreTimer(store: Store) {
+        val started = store.timerStartedAt
+        if (started == 0L) return
+        val elapsed = System.currentTimeMillis() - started
+        when {
+            elapsed < BRUSH_DURATION_MS -> overlay.value = Overlay.Timer(started)
+            elapsed < BRUSH_DURATION_MS + 10 * 60_000L -> finishTimer()
+            else -> store.timerStartedAt = 0L
+        }
+    }
+
+    private fun finishTimer() {
+        Store(this).timerStartedAt = 0L
+        record()
+    }
+
+    private fun cancelTimer() {
+        Store(this).timerStartedAt = 0L
+        overlay.value = null
+    }
+
+    // ---------- Permisos ----------
+
     /**
      * Pide el siguiente permiso que falte. Se llama al volver a la app (onResume), así que al
      * responder un permiso se pide el siguiente solo. Cada uno se pide una vez por apertura.
      */
     @SuppressLint("BatteryLife")
     private fun askNextPermission() {
-        if (writing.value || prompt.value != null) return
+        if (write.value.writing || prompt.value != null || overlay.value != null) return
         val store = Store(this)
         val nfc = NfcAdapter.getDefaultAdapter(this)
         when {
@@ -123,41 +233,21 @@ class MainActivity : ComponentActivity() {
         intent?.let { runCatching { startActivity(it) } }
     }
 
-    private fun refresh() {
-        Planner.replan(this)
-        version.intValue++
-    }
-
-    private fun handleIntent(intent: Intent?) {
-        if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
-        val store = Store(this)
-        val token = NfcTags.readToken(intent)
-        scanMessage.value = when {
-            token == null -> "❌ Esta etiqueta no es de la app."
-            store.tagToken == null || token != store.tagToken ->
-                "❌ Etiqueta no reconocida. Vuelve a escribirla en Ajustes."
-            Reminders.recordBrush(this) -> "✅ ¡Dientes lavados! Registrado a las ${formatTime(System.currentTimeMillis())}."
-            else -> "👍 Ya lo habías registrado hace un momento."
-        }
-        setIntent(Intent(this, MainActivity::class.java))
-        refresh()
-    }
+    // ---------- Escritura de la etiqueta ----------
 
     private fun startWrite() {
-        writeMessage.value = null
-        writing.value = true
+        write.value = WriteState(writing = true, message = null, ok = false)
         enableWriter()
     }
 
     private fun stopWrite() {
-        writing.value = false
+        write.value = write.value.copy(writing = false)
         NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this)
     }
 
     private fun enableWriter() {
         val adapter = NfcAdapter.getDefaultAdapter(this) ?: run {
-            writeMessage.value = "Este móvil no tiene NFC."
-            writing.value = false
+            write.value = WriteState(false, "Este móvil no tiene NFC.", false)
             return
         }
         val flags = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
@@ -169,14 +259,18 @@ class MainActivity : ComponentActivity() {
         val store = Store(this)
         val result = NfcTags.write(tag, NfcTags.buildMessage(this, store.ensureToken()))
         runOnUiThread {
-            writeMessage.value = result.fold(
+            write.value = result.fold(
                 onSuccess = {
                     store.tagWritten = true
-                    "✅ Etiqueta lista. Pégala en el baño, junto al cepillo."
+                    Feedback.success(this)
+                    WriteState(false, "Etiqueta lista. Pégala en el baño, junto al cepillo.", true)
                 },
-                onFailure = { "❌ No se pudo escribir: ${it.message ?: "error desconocido"}" },
+                onFailure = {
+                    Feedback.reject(this)
+                    WriteState(false, "No se pudo escribir: ${it.message ?: "error desconocido"}", false)
+                },
             )
-            stopWrite()
+            NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this)
             version.intValue++
         }
     }

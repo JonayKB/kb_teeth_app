@@ -12,19 +12,34 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,10 +48,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
@@ -54,36 +73,62 @@ fun ignoresBattery(context: Context) =
 
 /** Lo que falta para que la app funcione bien. */
 fun missingSetup(context: Context, store: Store): List<String> = buildList {
-    if (!hasNotifications(context)) add("Permiso de notificaciones")
-    if (!Planner.canExact(context)) add("Permiso de alarmas y recordatorios")
+    if (!hasNotifications(context)) add("Notificaciones")
+    if (!Planner.canExact(context)) add("Alarmas exactas")
     val nfc = NfcAdapter.getDefaultAdapter(context)
     if (nfc == null) add("Este móvil no tiene NFC") else if (!nfc.isEnabled) add("Activar NFC")
-    if (!store.tagWritten) add("Escribir la etiqueta NFC del baño")
+    if (!store.tagWritten) add("Escribir la etiqueta")
 }
 
 @Composable
 fun SettingsScreen(
     version: Int,
-    writing: Boolean,
-    writeMessage: String?,
+    write: WriteState,
     onStartWrite: () -> Unit,
     onCancelWrite: () -> Unit,
     onChanged: () -> Unit,
+    onThemeChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     @Suppress("UNUSED_EXPRESSION") version
     val store = Store(context)
+    val p = Kb.colors
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Ajustes", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(12.dp))
+        Column {
+            Eyebrow("Configuración")
+            Text("Ajustes", style = MaterialTheme.typography.headlineLarge, color = p.ink)
+        }
+        TagSection(store, write, onStartWrite, onCancelWrite, onChanged)
         PermissionsSection(store, onChanged)
-        TagSection(store, writing, writeMessage, onStartWrite, onCancelWrite, onChanged)
+        Panel {
+            SectionTitle(Glyphs.Contrast, "Apariencia")
+            Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
+        }
+        RegisterSection(store, onChanged)
         RemindersSection(store, onChanged)
         EmergencySection(onChanged)
+        Text(
+            "KB Teeth",
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = p.muted.copy(alpha = 0.6f),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(glyph: ImageVector, title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(glyph, null, tint = Kb.colors.ink, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Kb.colors.ink)
     }
 }
 
@@ -95,22 +140,18 @@ private fun PermissionsSection(store: Store, onChanged: () -> Unit) {
     val wake = Planner.nextWake(context, store)
     val nfc = NfcAdapter.getDefaultAdapter(context)
 
-    SectionCard("Permisos") {
-        PermissionRow(
-            "Notificaciones", "Para poder avisarte.", hasNotifications(context),
-        ) {
+    Panel {
+        SectionTitle(Glyphs.Bell, "Permisos")
+        PermissionRow(Glyphs.Bell, "Notificaciones", "Para poder avisarte", hasNotifications(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 context.startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                 )
             }
         }
-        PermissionRow(
-            "Alarmas y recordatorios", "Para avisarte a la hora exacta.", Planner.canExact(context),
-        ) {
+        PermissionRow(Glyphs.Timer, "Alarmas exactas", "Avisos a su hora", Planner.canExact(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 context.startActivity(
                     Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
@@ -118,27 +159,20 @@ private fun PermissionsSection(store: Store, onChanged: () -> Unit) {
             }
         }
         PermissionRow(
-            "Leer tu alarma",
-            if (wake.fromAlarm) "Detectada: ${whenLabel(wake.time)}."
-            else "No veo ninguna alarma en las próximas 30 h. Ponla en tu app de Reloj.",
-            wake.fromAlarm,
-            buttonText = null,
+            Glyphs.Alarm, "Tu alarma",
+            if (wake.fromAlarm) "Detectada: ${shortWhen(wake.time)}" else "No hay alarma en las próximas 30 h",
+            wake.fromAlarm, action = null,
         ) {}
         PermissionRow(
-            "NFC",
+            Glyphs.Tag, "NFC",
             when {
-                nfc == null -> "Este móvil no tiene NFC."
-                nfc.isEnabled -> "Activado."
-                else -> "Está desactivado."
+                nfc == null -> "Este móvil no tiene NFC"
+                nfc.isEnabled -> "Activado"
+                else -> "Desactivado"
             },
-            nfc?.isEnabled == true,
-            buttonText = if (nfc == null) null else "Activar",
+            nfc?.isEnabled == true, action = if (nfc == null) null else "Activar",
         ) { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
-        PermissionRow(
-            "Sin restricción de batería",
-            "Recomendado: evita que Android retrase los avisos.",
-            ignoresBattery(context),
-        ) {
+        PermissionRow(Glyphs.Battery, "Batería sin restricciones", "Evita avisos retrasados", ignoresBattery(context)) {
             context.startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
             )
@@ -148,19 +182,38 @@ private fun PermissionsSection(store: Store, onChanged: () -> Unit) {
 
 @Composable
 private fun PermissionRow(
+    glyph: ImageVector,
     title: String,
     detail: String,
     ok: Boolean,
-    buttonText: String? = "Dar permiso",
+    action: String? = "Permitir",
     onRequest: () -> Unit,
 ) {
+    val p = Kb.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("${if (ok) "✅" else "⚠️"} $title", style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall)
+        Box {
+            GlyphBadge(glyph, if (ok) p.accent else p.warn, size = 40.dp)
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(p.surface).padding(2.dp)
+                    .clip(CircleShape).background(if (ok) p.accent else p.warn),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (ok) Glyphs.Check else Glyphs.Cross, null, tint = p.surface, modifier = Modifier.size(9.dp))
+            }
         }
-        if (!ok && buttonText != null) {
-            Button(onClick = onRequest) { Text(buttonText) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = p.ink)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = p.muted)
+        }
+        if (!ok && action != null) {
+            Text(
+                action,
+                Modifier.clip(CircleShape).background(p.ink).clickable(onClick = onRequest)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = p.bg,
+            )
         }
     }
 }
@@ -168,34 +221,107 @@ private fun PermissionRow(
 @Composable
 private fun TagSection(
     store: Store,
-    writing: Boolean,
-    writeMessage: String?,
+    write: WriteState,
     onStartWrite: () -> Unit,
     onCancelWrite: () -> Unit,
     onChanged: () -> Unit,
 ) {
-    SectionCard("Etiqueta NFC del baño") {
-        Text(
-            if (store.tagWritten) "✅ Tienes una etiqueta configurada. Puedes escribir más como repuesto."
-            else "Escribe una etiqueta NFC (NTAG213/215) y pégala junto al lavabo o el cepillo. " +
-                "Solo contarán los lavados registrados con ella."
-        )
-        if (writing) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircularProgressIndicator()
-                Text("Acerca la etiqueta a la parte trasera del móvil…", Modifier.weight(1f))
+    val p = Kb.colors
+    Panel(color = if (store.tagWritten) p.surface else p.ink) {
+        val fg = if (store.tagWritten) p.ink else p.bg
+        val sub = if (store.tagWritten) p.muted else p.bg.copy(alpha = 0.7f)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TagPulse(active = write.writing, tint = if (store.tagWritten) p.accent else p.bg)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Eyebrow("Etiqueta del baño", color = sub)
+                Text(
+                    when {
+                        write.writing -> "Acerca la etiqueta"
+                        store.tagWritten -> "Configurada"
+                        else -> "Sin configurar"
+                    },
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = fg,
+                )
             }
-            OutlinedButton(onClick = onCancelWrite) { Text("Cancelar") }
-        } else {
-            Button(onClick = onStartWrite) { Text("Escribir etiqueta") }
         }
-        if (writeMessage != null) Text(writeMessage)
-        if (store.tagWritten && !writing) {
-            OutlinedButton(onClick = {
-                store.tagToken = null
-                store.tagWritten = false
-                onChanged()
-            }) { Text("Invalidar etiquetas anteriores") }
+        Text(
+            when {
+                write.writing -> "Pon la etiqueta en la parte de atrás del móvil y no la muevas hasta que acabe."
+                store.tagWritten -> "Solo cuentan los lavados registrados con tu etiqueta. Puedes escribir más como repuesto."
+                else -> "Usa una pegatina NFC (NTAG213 o NTAG215). Escríbela aquí y pégala junto al lavabo."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = sub,
+        )
+        write.message?.let {
+            Text(it, style = MaterialTheme.typography.labelLarge, color = if (write.ok) p.accent else p.warn)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (write.writing) {
+                GhostButton("Cancelar", onCancelWrite, color = fg)
+            } else {
+                KbButton(
+                    if (store.tagWritten) "Escribir otra" else "Escribir etiqueta",
+                    onStartWrite,
+                    color = if (store.tagWritten) p.ink else p.accent,
+                    contentColor = if (store.tagWritten) p.bg else p.onAccent,
+                    glyph = Glyphs.Tag,
+                )
+                if (store.tagWritten) {
+                    GhostButton("Invalidar", {
+                        store.tagToken = null
+                        store.tagWritten = false
+                        onChanged()
+                    })
+                }
+            }
+        }
+    }
+}
+
+/** Glifo de etiqueta con ondas que se expanden mientras se espera la etiqueta. */
+@Composable
+private fun TagPulse(active: Boolean, tint: androidx.compose.ui.graphics.Color) {
+    val t = rememberInfiniteTransition(label = "pulse")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "phase")
+    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        if (active) {
+            Canvas(Modifier.fillMaxSize()) {
+                for (i in 0 until 2) {
+                    val f = (phase + i * 0.5f) % 1f
+                    drawCircle(tint.copy(alpha = (1f - f) * 0.6f), size.minDimension / 2f * (0.45f + 0.55f * f), style = Stroke(4f))
+                }
+            }
+        }
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Glyphs.Tag, null, tint = tint, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun RegisterSection(store: Store, onChanged: () -> Unit) {
+    fun set(block: () -> Unit) { block(); onChanged() }
+    Panel {
+        SectionTitle(Glyphs.Hourglass, "Registro")
+        Stepper(
+            "Espera entre registros", store.cooldownMin, ::durationLabel, 30, 30, 8 * 60,
+            detail = "Evita registrar dos veces seguidas",
+        ) { set { store.cooldownMin = it } }
+        Hairline()
+        ToggleRow(
+            "Temporizador de 2 minutos",
+            "Al escanear empieza la cuenta atrás; el lavado cuenta al terminarla",
+            store.timerEnabled,
+        ) { set { store.timerEnabled = it } }
+        Hairline()
+        ToggleRow("Sonido al registrar", "Además de la vibración", store.feedbackSound) {
+            set { store.feedbackSound = it }
         }
     }
 }
@@ -203,51 +329,62 @@ private fun TagSection(
 @Composable
 private fun RemindersSection(store: Store, onChanged: () -> Unit) {
     fun set(block: () -> Unit) { block(); onChanged() }
-    SectionCard("Avisos") {
-        Stepper("Aviso después de la alarma", store.morningDelayMin, { "$it min" }, 5, 0, 120) {
-            set { store.morningDelayMin = it }
-        }
-        Stepper("Horas de sueño", store.sleepMinutes, { minutesLabel(it) }, 15, 5 * 60, 11 * 60) {
-            set { store.sleepMinutes = it }
-        }
-        Stepper("Aviso antes de dormir", store.nightLeadMin, { "$it min" }, 5, 0, 120) {
-            set { store.nightLeadMin = it }
-        }
-        Stepper("Repetir cada", store.nagIntervalMin, { "$it min" }, 5, 5, 60) {
-            set { store.nagIntervalMin = it }
-        }
-        Stepper("Máximo de avisos", store.maxNags, { "$it" }, 1, 1, 20) {
-            set { store.maxNags = it }
-        }
-        Stepper("Despertar si no hay alarma", store.fallbackWakeMin, { minutesLabel(it) }, 15, 0, 24 * 60 - 15) {
-            set { store.fallbackWakeMin = it }
-        }
+    Panel {
+        SectionTitle(Glyphs.Bell, "Avisos")
+        Stepper("Después de la alarma", store.morningDelayMin, { "$it min" }, 5, 0, 120) { set { store.morningDelayMin = it } }
+        Stepper("Horas de sueño", store.sleepMinutes, ::minutesLabel, 15, 5 * 60, 11 * 60) { set { store.sleepMinutes = it } }
+        Stepper("Antes de dormir", store.nightLeadMin, { "$it min" }, 5, 0, 120) { set { store.nightLeadMin = it } }
+        Stepper("Repetir cada", store.nagIntervalMin, { "$it min" }, 5, 5, 60) { set { store.nagIntervalMin = it } }
+        Stepper("Máximo de avisos", store.maxNags, { "$it" }, 1, 1, 20) { set { store.maxNags = it } }
+        Stepper(
+            "Sin alarma, despierto a las", store.fallbackWakeMin, ::minutesLabel, 15, 0, 24 * 60 - 15,
+        ) { set { store.fallbackWakeMin = it } }
     }
 }
 
 @Composable
 private fun EmergencySection(onChanged: () -> Unit) {
     val context = LocalContext.current
+    val p = Kb.colors
     var open by remember { mutableStateOf(false) }
     var phrase by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
 
-    SectionCard("Emergencia") {
+    Panel {
+        SectionTitle(Glyphs.Warn, "Emergencia")
         if (!open) {
-            OutlinedButton(onClick = { open = true }) { Text("No tengo la etiqueta…") }
+            Text("Solo si has perdido la etiqueta.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            GhostButton("Registrar sin etiqueta", { open = true })
         } else {
-            Text("Solo si has perdido la etiqueta. Escribe \"$EMERGENCY_PHRASE\" para registrar un lavado a mano.")
-            OutlinedTextField(phrase, { phrase = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button(
-                enabled = phrase.trim() == EMERGENCY_PHRASE,
-                onClick = {
-                    result = if (Reminders.recordBrush(context)) "Registrado." else "Ya había uno hace un momento."
-                    phrase = ""
-                    open = false
-                    onChanged()
-                },
-            ) { Text("Registrar lavado") }
+            Text(
+                "Escribe \"$EMERGENCY_PHRASE\" para registrar un lavado a mano.",
+                style = MaterialTheme.typography.bodyMedium, color = p.muted,
+            )
+            OutlinedTextField(
+                phrase, { phrase = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = p.ink, unfocusedBorderColor = p.line,
+                    focusedTextColor = p.ink, unfocusedTextColor = p.ink, cursorColor = p.accent,
+                ),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KbButton(
+                    "Registrar",
+                    enabled = phrase.trim() == EMERGENCY_PHRASE,
+                    onClick = {
+                        result = when (val r = Reminders.recordBrush(context)) {
+                            is Reminders.Result.Recorded -> "Registrado a las ${formatTime(r.time)}."
+                            is Reminders.Result.Cooldown -> "Espera: vuelve a contar a partir de ${fromLabel(r.until)}."
+                        }
+                        phrase = ""
+                        open = false
+                        onChanged()
+                    },
+                )
+                GhostButton("Cancelar", { open = false; phrase = "" })
+            }
         }
-        result?.let { Text(it) }
+        result?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = p.ink) }
     }
 }
