@@ -68,7 +68,7 @@ enum class Surface(val title: String, val how: String) {
     ),
     INNER(
         "Cara de dentro",
-        "Igual, por dentro. En los dientes de delante, pon el cepillo vertical y barre de la encía al borde.",
+        "Cepillo a 45° hacia la encía y pequeños círculos. En los dientes de delante, ponlo vertical y barre de la encía al borde.",
     ),
     CHEWING(
         "Superficie de masticar",
@@ -85,10 +85,15 @@ data class BrushStep(val quadrant: Int, val surface: Surface, val seconds: Int)
 
 private val QUADRANTS = listOf("Arriba · derecha", "Arriba · izquierda", "Abajo · izquierda", "Abajo · derecha")
 
-/** 4 zonas × (13 s fuera + 8 s dentro + 6 s masticar) + 12 s de lengua = 120 s. */
-val BRUSH_STEPS: List<BrushStep> = (0..3).flatMap { q ->
-    listOf(BrushStep(q, Surface.OUTER, 13), BrushStep(q, Surface.INNER, 8), BrushStep(q, Surface.CHEWING, 6))
-} + BrushStep(-1, Surface.TONGUE, 12)
+/**
+ * Primero la cara de fuera de las 4 zonas, luego la de masticar y por último la de dentro;
+ * al final, la lengua. 4 × 13 s + 4 × 6 s + 4 × 8 s + 12 s = 120 s.
+ */
+val BRUSH_STEPS: List<BrushStep> =
+    (0..3).map { BrushStep(it, Surface.OUTER, 13) } +
+        (0..3).map { BrushStep(it, Surface.CHEWING, 6) } +
+        (0..3).map { BrushStep(it, Surface.INNER, 8) } +
+        BrushStep(-1, Surface.TONGUE, 12)
 
 const val BRUSH_DURATION_MS = 120_000L
 
