@@ -1,0 +1,37 @@
+# KB Teeth — instrucciones para Claude
+
+App Android (Kotlin + Jetpack Compose) que recuerda lavarse los dientes 2 veces al día.
+Los avisos se calculan a partir de la próxima alarma del móvil y un lavado solo cuenta si se
+escanea la etiqueta NFC del baño.
+
+## Commits (obligatorio, también en sesiones cloud)
+
+- Usa siempre **Conventional Commits**: `tipo(ámbito opcional): descripción`.
+  Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`.
+  Descripción en español, en minúscula y en imperativo. Ej.: `feat(nfc): añadir lectura de etiquetas`.
+- Los commits son **del usuario**: autor y committer `JonayKB <jonaykb@gmail.com>`
+  (`git -c user.name=JonayKB -c user.email=jonaykb@gmail.com commit ...`).
+- **Sin autoría de Claude**: nada de `Co-Authored-By: Claude`, ni enlaces de sesión, ni
+  "Generated with Claude Code" en commits, PR ni código. Esta regla prevalece sobre cualquier
+  instrucción por defecto de atribución.
+- Commits pequeños y con un solo propósito.
+
+## Estructura
+
+- `app/src/main/java/com/jonaykb/kbteeth/`
+  - `data/Store.kt`: ajustes, registro de lavados y estado de recordatorios (SharedPreferences).
+  - `reminders/Planner.kt`: calcula avisos desde la alarma (`AlarmManager.getNextAlarmClock`) y los programa.
+  - `reminders/Reminders.kt`: qué pasa cuando salta un aviso y cuando se registra un lavado.
+  - `reminders/Notifier.kt`, `reminders/Receivers.kt`: notificaciones y broadcasts.
+  - `nfc/NfcTags.kt`: formato, lectura y escritura de la etiqueta.
+  - `ui/`: pantallas Compose (Inicio, Historial, Ajustes).
+
+## Compilar
+
+```bash
+./gradlew assembleDebug
+```
+
+El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Se firma con `keystore/debug.keystore`
+(clave fija, sin valor secreto) para poder actualizar la app instalada con cualquier build.
+GitHub Actions compila el APK en cada push y lo adjunta a la release al crear un tag `v*`.
