@@ -1,53 +1,186 @@
 package com.jonaykb.kbteeth.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jonaykb.kbteeth.data.Store
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 @Composable
 fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     @Suppress("UNUSED_EXPRESSION") version
-    val byDay = Store(context).brushes().groupBy { dateOf(it) }
-    val today = LocalDate.now()
-    val days = (0L until 30L).map { today.minusDays(it) }
-    val complete = days.drop(1).take(7).count { (byDay[it]?.size ?: 0) >= 2 }
+    val p = Kb.colors
+    val stats = Stats(Store(context).brushes())
+    val today = today()
+    val days = (0L until 21L).map { today.minusDays(it) }
 
     LazyColumn(
-        modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Text("Historial", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 16.dp))
-            Text("Últimos 7 días (sin contar hoy): $complete/7 días con 2 lavados")
-            Text(" ")
+            Spacer(Modifier.height(12.dp))
+            Eyebrow("Tus últimas semanas")
+            Text("Historial", style = MaterialTheme.typography.headlineLarge, color = p.ink)
         }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatTile("Racha", "${stats.streak()}", "días", Modifier.weight(1f), highlight = true)
+                StatTile("Mejor", "${stats.bestStreak()}", "días", Modifier.weight(1f))
+                StatTile("7 días", "${stats.completeLast(7)}/7", "completos", Modifier.weight(1f))
+            }
+        }
+        item {
+            Panel {
+                Eyebrow("Calendario")
+                MonthGrid(stats, today)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Legend(p.accent, "2 lavados")
+                    Legend(p.accent.copy(alpha = 0.35f), "1 lavado")
+                    Legend(p.surfaceAlt, "ninguno")
+                }
+            }
+        }
+        item {
+            Panel {
+                Eyebrow("Tus horas habituales (14 días)")
+                AverageRow(Glyphs.Sun, "Mañana", stats.averageMinute(true), p.accent)
+                Hairline()
+                AverageRow(Glyphs.Moon, "Noche", stats.averageMinute(false), p.night)
+            }
+        }
+        item { Eyebrow("Día a día", Modifier.padding(top = 6.dp)) }
         items(days) { day ->
-            val times = byDay[day].orEmpty()
-            val icon = when {
-                times.size >= 2 -> "✅"
-                times.size == 1 -> "🟡"
-                day == today -> "⏳"
-                else -> "❌"
+            val times = stats.byDay[day].orEmpty()
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(2) { i ->
+                        Box(
+                            Modifier.size(10.dp).clip(CircleShape)
+                                .background(if (i < times.size) p.accent else p.surfaceAlt)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    dayLabel(day).replaceFirstChar { it.uppercase() },
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = p.ink,
+                )
+                Text(
+                    if (times.isEmpty()) "—" else times.joinToString("   ") { formatTime(it) },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (times.isEmpty()) p.muted else p.ink,
+                )
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text("$icon ${dayLabel(day)}", Modifier.weight(1f))
-                Text(if (times.isEmpty()) "—" else times.joinToString("  ") { formatTime(it) })
-            }
-            HorizontalDivider()
+            Hairline()
         }
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, unit: String, modifier: Modifier, highlight: Boolean = false) {
+    val p = Kb.colors
+    Panel(modifier, color = if (highlight) p.ink else p.surface, padding = 16.dp) {
+        Eyebrow(label, color = if (highlight) p.bg.copy(alpha = 0.7f) else p.muted)
+        Column {
+            Text(value, style = MaterialTheme.typography.displaySmall, color = if (highlight) p.bg else p.ink)
+            Text(unit, style = MaterialTheme.typography.bodySmall, color = if (highlight) p.bg.copy(alpha = 0.7f) else p.muted)
+        }
+    }
+}
+
+@Composable
+private fun MonthGrid(stats: Stats, today: LocalDate) {
+    val p = Kb.colors
+    val start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(4)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("L", "M", "X", "J", "V", "S", "D").forEach {
+                Text(
+                    it, Modifier.weight(1f), textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall, color = p.muted,
+                )
+            }
+        }
+        for (week in 0 until 5) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (d in 0 until 7) {
+                    val day = start.plusDays((week * 7 + d).toLong())
+                    val n = stats.count(day)
+                    val future = day.isAfter(today)
+                    val bg = when {
+                        future -> Color.Transparent
+                        n >= 2 -> p.accent
+                        n == 1 -> p.accent.copy(alpha = 0.35f)
+                        else -> p.surfaceAlt
+                    }
+                    Box(
+                        Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(bg)
+                            .then(if (day == today) Modifier.border(2.dp, p.ink, RoundedCornerShape(10.dp)) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            day.dayOfMonth.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = when {
+                                future -> p.muted.copy(alpha = 0.4f)
+                                n >= 2 -> p.onAccent
+                                else -> p.ink.copy(alpha = 0.75f)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Legend(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Kb.colors.muted)
+    }
+}
+
+@Composable
+private fun AverageRow(glyph: androidx.compose.ui.graphics.vector.ImageVector, label: String, minute: Int?, tint: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        GlyphBadge(glyph, tint, size = 36.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Kb.colors.ink)
+        Text(minute?.let { minutesLabel(it) } ?: "—", style = MaterialTheme.typography.titleLarge, color = Kb.colors.ink)
     }
 }
