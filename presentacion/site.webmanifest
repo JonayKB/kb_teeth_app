@@ -1,0 +1,15 @@
+{
+  "name": "KB Teeth",
+  "short_name": "KB Teeth",
+  "description": "App para Android que te recuerda lavarte los dientes y solo cuenta el lavado si acercas el móvil a la etiqueta NFC del baño.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#F2EFE7",
+  "theme_color": "#0F9E7B",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
