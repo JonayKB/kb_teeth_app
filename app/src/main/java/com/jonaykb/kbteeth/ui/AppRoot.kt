@@ -67,6 +67,9 @@ fun AppRoot(
     prompt: PermissionPrompt?,
     onPromptAccept: () -> Unit,
     onPromptDismiss: () -> Unit,
+    setup: Boolean,
+    onFinishSetup: () -> Unit,
+    onRestartSetup: () -> Unit,
 ) {
     val p = Kb.colors
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
@@ -84,11 +87,13 @@ fun AppRoot(
 
     Box(Modifier.fillMaxSize().background(p.bg)) {
         // El contenido ocupa toda la pantalla y la barra flota encima, sin fondo detrás.
-        Box(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (setup) {
+            SetupScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onFinishSetup)
+        } else Box(Modifier.fillMaxSize().statusBarsPadding()) {
             when (tab) {
                 Tab.HOME -> HomeScreen(version, onOpenSettings = { tab = Tab.SETTINGS })
                 Tab.HISTORY -> HistoryScreen(version)
-                Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange)
+                Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onRestartSetup)
             }
             Box(Modifier.align(Alignment.BottomCenter)) { BottomBar(tab) { tab = it } }
         }

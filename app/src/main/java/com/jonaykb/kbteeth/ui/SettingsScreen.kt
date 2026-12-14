@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.jonaykb.kbteeth.data.Mode
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
@@ -97,6 +98,7 @@ fun SettingsScreen(
     onCancelWrite: () -> Unit,
     onChanged: () -> Unit,
     onThemeChange: (Int) -> Unit,
+    onRestartSetup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -119,9 +121,17 @@ fun SettingsScreen(
             SectionTitle(Glyphs.Contrast, "Apariencia")
             Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
         }
-        RegisterSection(store, onChanged)
+        RoutineSection(store, onChanged)
+        if (store.mode == Mode.DYNAMIC) {
+            Panel {
+                SectionTitle(Glyphs.Sliders, "Lo aprendido")
+                DynamicInfo(store, onChanged)
+            }
+        }
         RemindersSection(store, onChanged)
+        RegisterSection(store, onChanged)
         EmergencySection(onChanged)
+        GhostButton("Repetir la configuración inicial", onRestartSetup, Modifier.fillMaxWidth())
         Text(
             "KB Teeth",
             Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -134,7 +144,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionTitle(glyph: ImageVector, title: String) {
+internal fun SectionTitle(glyph: ImageVector, title: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(glyph, null, tint = Kb.colors.ink, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
@@ -144,14 +154,14 @@ private fun SectionTitle(glyph: ImageVector, title: String) {
 
 @SuppressLint("BatteryLife")
 @Composable
-private fun PermissionsSection(store: Store, onChanged: () -> Unit) {
+internal fun PermissionsSection(store: Store, onChanged: () -> Unit, showTitle: Boolean = true) {
     val context = LocalContext.current
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onChanged() }
     val wake = Planner.nextWake(context, store)
     val nfc = NfcAdapter.getDefaultAdapter(context)
 
     Panel {
-        SectionTitle(Glyphs.Bell, "Permisos")
+        if (showTitle) SectionTitle(Glyphs.Bell, "Permisos")
         PermissionRow(Glyphs.Bell, "Notificaciones", "Para poder avisarte", hasNotifications(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -230,7 +240,7 @@ private fun PermissionRow(
 }
 
 @Composable
-private fun TagSection(
+internal fun TagSection(
     store: Store,
     write: WriteState,
     onStartWrite: () -> Unit,
@@ -342,20 +352,31 @@ private fun RemindersSection(store: Store, onChanged: () -> Unit) {
     fun set(block: () -> Unit) { block(); onChanged() }
     Panel {
         SectionTitle(Glyphs.Bell, "Avisos")
-        Stepper("Después de la alarma", store.morningDelayMin, { "$it min" }, 5, 0, 120) { set { store.morningDelayMin = it } }
-        Stepper("Horas de sueño", store.sleepMinutes, ::minutesLabel, 15, 5 * 60, 11 * 60) { set { store.sleepMinutes = it } }
-        Stepper("Antes de dormir", store.nightLeadMin, { "$it min" }, 5, 0, 120) { set { store.nightLeadMin = it } }
-        Stepper("Repetir cada", store.nagIntervalMin, { "$it min" }, 5, 5, 60) { set { store.nagIntervalMin = it } }
-        Stepper("Máximo de avisos", store.maxNags, { "$it" }, 1, 1, 20) { set { store.maxNags = it } }
-        Stepper(
-            "Sin alarma, despierto a las", store.fallbackWakeMin, ::minutesLabel, 15, 0, 24 * 60 - 15,
-        ) { set { store.fallbackWakeMin = it } }
+        NagsEditor(store, onChanged, withCooldown = false)
         Hairline()
         Stepper(
             "Corregir alarma", store.alarmFixMin, { if (it == 0) "No" else "+${durationLabel(it)}" }, 15, 0, 120,
             detail = if (com.jonaykb.kbteeth.data.isXiaomi()) "Tu Xiaomi da la alarma 1 h antes de la real"
             else "Si la alarma detectada sale antes de la real",
         ) { set { store.alarmFixMin = it } }
+    }
+}
+
+@Composable
+private fun RoutineSection(store: Store, onChanged: () -> Unit) {
+    val p = Kb.colors
+    Panel {
+        SectionTitle(Glyphs.Dial, "Rutina")
+        Eyebrow("Veces al día")
+        Segmented(listOf("1", "2", "3"), store.dailyGoal - 1, { store.dailyGoal = it + 1; onChanged() })
+        Eyebrow("Modo")
+        Segmented(listOf("Fijas", "Alarma", "Dinámico"), store.mode.ordinal, {
+            store.mode = Mode.entries[it]
+            onChanged()
+        })
+        Text(MODE_TEXTS.getValue(store.mode), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        Hairline()
+        TimesEditor(store, onChanged)
     }
 }
 

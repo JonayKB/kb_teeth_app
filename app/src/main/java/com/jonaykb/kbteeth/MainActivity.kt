@@ -30,11 +30,12 @@ import com.jonaykb.kbteeth.ui.Feedback
 import com.jonaykb.kbteeth.ui.KbTheme
 import com.jonaykb.kbteeth.ui.Overlay
 import com.jonaykb.kbteeth.ui.PermissionPrompt
+import com.jonaykb.kbteeth.ui.SETUP_VERSION
 import com.jonaykb.kbteeth.ui.Stats
 import com.jonaykb.kbteeth.ui.WriteState
 import com.jonaykb.kbteeth.ui.hasNotifications
 import com.jonaykb.kbteeth.ui.ignoresBattery
-import com.jonaykb.kbteeth.ui.isMorning
+import com.jonaykb.kbteeth.ui.slotOf
 import com.jonaykb.kbteeth.ui.today
 
 class MainActivity : ComponentActivity() {
@@ -47,6 +48,8 @@ class MainActivity : ComponentActivity() {
     private val prompt = mutableStateOf<PermissionPrompt?>(null)
     /** Permisos ya pedidos en esta apertura de la app, para no insistir en bucle. */
     private val asked = mutableSetOf<String>()
+    /** El asistente inicial está abierto (los permisos se piden dentro de él). */
+    private val setup = mutableStateOf(false)
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -54,6 +57,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = Store(this)
         themeMode.intValue = store.themeMode
+        setup.value = store.setupVersion < SETUP_VERSION
         Notifier.ensureChannel(this)
         Planner.replan(this)
         restoreTimer(store)
@@ -94,6 +98,14 @@ class MainActivity : ComponentActivity() {
                     prompt = prompt.value,
                     onPromptAccept = ::acceptPrompt,
                     onPromptDismiss = { prompt.value = null; askNextPermission() },
+                    setup = setup.value,
+                    onFinishSetup = {
+                        store.setupVersion = SETUP_VERSION
+                        setup.value = false
+                        refresh()
+                        askNextPermission()
+                    },
+                    onRestartSetup = { setup.value = true },
                 )
             }
         }
@@ -171,9 +183,12 @@ class MainActivity : ComponentActivity() {
     private fun record() {
         when (val r = Reminders.recordBrush(this)) {
             is Reminders.Result.Recorded -> {
-                val stats = Stats(Store(this).brushes())
+                val store = Store(this)
+                val stats = Stats(store.brushes(), store.dailyGoal)
                 Feedback.success(this)
-                overlay.value = Overlay.Success(r.time, stats.count(today()), isMorning(r.time), stats.streak())
+                overlay.value = Overlay.Success(
+                    r.time, stats.count(today()), store.dailyGoal, slotOf(r.time, store.dailyGoal), stats.streak(),
+                )
             }
             is Reminders.Result.Cooldown -> reject(Overlay.Cooldown(r.last, r.until))
         }
@@ -210,7 +225,7 @@ class MainActivity : ComponentActivity() {
      */
     @SuppressLint("BatteryLife")
     private fun askNextPermission() {
-        if (write.value.writing || prompt.value != null || overlay.value != null) return
+        if (setup.value || write.value.writing || prompt.value != null || overlay.value != null) return
         val store = Store(this)
         val nfc = NfcAdapter.getDefaultAdapter(this)
         when {
