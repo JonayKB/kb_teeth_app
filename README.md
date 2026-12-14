@@ -13,6 +13,8 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
   <img src="docs/screenshots/settings_dark.png" width="200" />
 </p>
 
+Presentación de la app: [`presentacion/index.html`](presentacion/index.html) (ábrela en el navegador).
+
 ## Cómo funciona
 
 - **Configuración inicial**: al abrir la app por primera vez, un asistente pregunta cuántas veces al día,

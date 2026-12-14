@@ -37,6 +37,9 @@ escanea la etiqueta NFC del baño.
     - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha (con comodín semanal) y estadísticas. `Feedback.kt`: vibración y sonido.
   - `widget/TodayWidget.kt`: widgets de pantalla de inicio (pequeño, mediano, grande, barra y columna).
 
+- `presentacion/`: página de presentación en HTML y CSS sin dependencias (capturas reales en `img/`,
+  mismas tipografías y gráficos que la app). Si cambia algo visible de la app, actualiza sus capturas.
+
 ## Compilar
 
 ```bash
