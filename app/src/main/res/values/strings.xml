@@ -7,4 +7,8 @@
     <string name="widget_small_label">KB Teeth · pequeño</string>
     <string name="widget_medium_label">KB Teeth · mediano</string>
     <string name="widget_large_label">KB Teeth · grande</string>
+    <string name="widget_bar_label">KB Teeth · barra horizontal</string>
+    <string name="widget_tower_label">KB Teeth · columna vertical</string>
+    <string name="widget_bar_description">Lavados de hoy en una fila (4×1)</string>
+    <string name="widget_tower_description">Mañana, noche, aviso y racha en una columna (1×4)</string>
 </resources>

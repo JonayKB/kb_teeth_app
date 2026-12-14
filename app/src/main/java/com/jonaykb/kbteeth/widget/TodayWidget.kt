@@ -30,13 +30,15 @@ import com.jonaykb.kbteeth.ui.today
 import java.time.LocalDate
 
 /** Tamaños de widget disponibles en el selector de widgets. */
-enum class WidgetSize { SMALL, MEDIUM, LARGE }
+enum class WidgetSize { SMALL, MEDIUM, LARGE, BAR, TOWER }
 
 /**
  * Widgets de pantalla de inicio con el diseño de la app (sigue el tema elegido):
  * - Pequeño (2×2): anillo de mañana/noche con "1/2" y el estado.
  * - Mediano (4×1): anillo, estado, horas, próximo aviso y racha.
  * - Grande (4×2): lo del mediano más la última semana.
+ * - Barra (4×1): anillo, estado, próximo aviso y racha en una fila.
+ * - Columna (1×4): anillo, hora de mañana y de noche, próximo aviso y racha.
  */
 abstract class KbWidget(private val widgetSize: WidgetSize) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -57,6 +59,8 @@ class TodayWidget : KbWidget(WidgetSize.MEDIUM) {
                 SmallWidget::class.java to WidgetSize.SMALL,
                 TodayWidget::class.java to WidgetSize.MEDIUM,
                 LargeWidget::class.java to WidgetSize.LARGE,
+                BarWidget::class.java to WidgetSize.BAR,
+                TowerWidget::class.java to WidgetSize.TOWER,
             ).forEach { (cls, size) ->
                 val ids = manager.getAppWidgetIds(ComponentName(context, cls))
                 if (ids.isNotEmpty()) {
@@ -69,6 +73,10 @@ class TodayWidget : KbWidget(WidgetSize.MEDIUM) {
 }
 
 class LargeWidget : KbWidget(WidgetSize.LARGE)
+
+class BarWidget : KbWidget(WidgetSize.BAR)
+
+class TowerWidget : KbWidget(WidgetSize.TOWER)
 
 private fun palette(context: Context, store: Store): Palette {
     val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -94,6 +102,8 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         WidgetSize.SMALL -> R.layout.widget_small
         WidgetSize.MEDIUM -> R.layout.widget_today
         WidgetSize.LARGE -> R.layout.widget_large
+        WidgetSize.BAR -> R.layout.widget_bar
+        WidgetSize.TOWER -> R.layout.widget_tower
     }
     val status = when {
         todays.size >= 2 -> "Día completo"
@@ -109,14 +119,33 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         )
         setImageViewBitmap(
             R.id.widget_ring,
-            ring(context, p, todays.size, morning != null, night != null, if (size == WidgetSize.SMALL) 96 else 76),
+            ring(context, p, todays.size, morning != null, night != null, when (size) { WidgetSize.SMALL -> 96; WidgetSize.BAR -> 48; WidgetSize.TOWER -> 64; else -> 76 }),
         )
-        setTextViewText(R.id.widget_status, status)
-        setTextColor(R.id.widget_status, p.ink.toArgb())
-        setTextViewText(R.id.widget_next, next?.let { "Aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
-        setTextColor(R.id.widget_next, p.accent.toArgb())
+        if (size == WidgetSize.TOWER) {
+            fun slot(id: Int, labelId: Int, text: String?, color: Int) {
+                setTextViewText(id, text ?: "—")
+                setTextColor(id, if (text != null) color else p.muted.toArgb())
+                setTextColor(labelId, p.muted.toArgb())
+            }
+            slot(R.id.widget_morning, R.id.widget_morning_label, morning?.let { formatTime(it) }, p.accent.toArgb())
+            slot(R.id.widget_night, R.id.widget_night_label, night?.let { formatTime(it) }, p.night.toArgb())
+            slot(R.id.widget_alert, R.id.widget_alert_label, next?.let { formatTime(it) }, p.ink.toArgb())
+            setTextViewText(R.id.widget_streak, "$streak")
+            setTextColor(R.id.widget_streak, p.ink.toArgb())
+            setTextColor(R.id.widget_streak_label, p.muted.toArgb())
+        } else {
+            setTextViewText(R.id.widget_status, status)
+            setTextColor(R.id.widget_status, p.ink.toArgb())
+            setTextViewText(R.id.widget_next, next?.let { "Aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
+            setTextColor(R.id.widget_next, p.accent.toArgb())
+        }
+        if (size == WidgetSize.BAR) {
+            setTextViewText(R.id.widget_streak, "$streak")
+            setTextColor(R.id.widget_streak, p.ink.toArgb())
+            setTextColor(R.id.widget_streak_label, p.muted.toArgb())
+        }
 
-        if (size != WidgetSize.SMALL) {
+        if (size == WidgetSize.MEDIUM || size == WidgetSize.LARGE) {
             setTextViewText(R.id.widget_eyebrow, "LAVADOS DE HOY")
             setTextColor(R.id.widget_eyebrow, p.muted.toArgb())
             setTextViewText(
