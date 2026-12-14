@@ -3,6 +3,6 @@
     <style name="Theme.KbTeeth" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_bg</item>
     </style>
-    <color name="ic_launcher_background">#0F9E7B</color>
+    <color name="ic_launcher_background">#15171C</color>
     <color name="window_bg">#F2EFE7</color>
 </resources>
