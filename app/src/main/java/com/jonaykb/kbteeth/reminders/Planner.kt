@@ -36,8 +36,7 @@ object Planner {
         val am = context.getSystemService(AlarmManager::class.java)
         val info = am.nextAlarmClock
         val raw = info?.triggerTime
-        val fix = store.alarmFixMin * MIN
-        val alarm = if (raw != null && fix > 0 && raw - now > fix) raw + fix else raw
+        val alarm = raw?.let { correctAlarm(store, it, now) }
         if (alarm != null && alarm > now && alarm - now <= 30 * 60 * MIN) {
             return Wake(alarm, true, info.showIntent?.creatorPackage)
         }
@@ -47,6 +46,23 @@ object Planner {
         var candidate = ZonedDateTime.of(LocalDate.now(zone), t, zone)
         if (candidate.toInstant().toEpochMilli() <= now) candidate = candidate.plusDays(1)
         return Wake(candidate.toInstant().toEpochMilli(), false)
+    }
+
+    /**
+     * El reloj de Xiaomi (HyperOS/MIUI) anuncia la alarma [Store.alarmFixMin] antes de la real
+     * mientras falte más que eso, y la hora buena solo en el último tramo. Una misma lectura
+     * (p. ej. 5:30) puede ser falsa (real 6:30) o real según cuándo se vio por primera vez, así
+     * que la primera deducción se guarda y se reutiliza mientras el sistema dé la misma hora.
+     */
+    fun correctAlarm(store: Store, raw: Long, now: Long): Long {
+        val fix = store.alarmFixMin * MIN
+        if (fix <= 0) return raw
+        if (raw == store.alarmRaw && store.alarmReal >= raw) return store.alarmReal
+        // Margen de 2 min: HyperOS pasa a la hora real justo cuando falta exactamente [fix].
+        val real = if (raw - now > fix + 2 * MIN) raw + fix else raw
+        store.alarmRaw = raw
+        store.alarmReal = real
+        return real
     }
 
     /** Hora de dormir recomendada para la próxima vez que te despiertes. */
@@ -61,7 +77,14 @@ object Planner {
 
         // Mañana: si su alarma ya sonó, se mantiene (está pendiente o insistiendo).
         var m = store.load(Kind.MORNING)
-        val morningRung = m.at != 0L && m.anchor <= now
+        var morningRung = m.at != 0L && m.anchor <= now
+        // La alarma se movió a más tarde esa misma mañana y aún no te has lavado (p. ej. la
+        // hora falsa de Xiaomi ya pasó y ahora se ve la real): se vuelve a empezar desde la nueva.
+        if (morningRung && m.doneFor != m.anchor && m.doneFor != wake && wake > now && wake - m.anchor <= 3 * 60 * MIN) {
+            Notifier.cancel(context, Kind.MORNING)
+            morningRung = false
+            m = m.copy(at = 0L)
+        }
         if (!morningRung && m.doneFor != wake) {
             m = m.copy(
                 at = wake + store.morningDelayMin * MIN,

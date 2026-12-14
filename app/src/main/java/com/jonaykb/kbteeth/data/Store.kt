@@ -52,6 +52,18 @@ class Store(context: Context) {
      * Los Xiaomi (MIUI/HyperOS) comunican la alarma 1 h antes de la real hasta que falta menos de 1 h.
      */
     var alarmFixMin by int("alarmFixMin", if (isXiaomi()) 60 else 0)
+
+    /**
+     * Última alarma leída tal cual la da el sistema y la hora real que se dedujo de ella.
+     * Sirve para seguir corrigiendo la alarma adelantada de Xiaomi cuando ya falta menos
+     * de una hora para la hora falsa.
+     */
+    var alarmRaw: Long
+        get() = p.getLong("alarmRaw", 0L)
+        set(v) { p.edit().putLong("alarmRaw", v).commit() }
+    var alarmReal: Long
+        get() = p.getLong("alarmReal", 0L)
+        set(v) { p.edit().putLong("alarmReal", v).commit() }
     /** Tiempo mínimo entre dos registros con la etiqueta. */
     var cooldownMin by int("cooldownMin", 180)
     /** 0 = sistema, 1 = claro, 2 = oscuro. */
