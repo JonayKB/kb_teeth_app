@@ -25,6 +25,7 @@ escanea la etiqueta NFC del baño.
   - `reminders/Learner.kt`: modo dinámico; guarda el resultado de cada aviso y mueve la hora si se falla.
   - `reminders/Reminders.kt`: qué pasa cuando salta un aviso y cuando se registra un lavado.
   - `reminders/Notifier.kt`, `reminders/Receivers.kt`: notificaciones y broadcasts.
+  - `reminders/BrushChange.kt`: aviso para cambiar el cepillo cada N días.
   - `nfc/NfcTags.kt`: formato, lectura y escritura de la etiqueta.
   - `ui/`: pantallas Compose (Hoy, Historial, Ajustes, asistente inicial en `SetupScreen.kt`) y capas a pantalla completa (`Overlays.kt`:
     temporizador, registro correcto, espera, etiqueta no válida).
@@ -33,7 +34,7 @@ escanea la etiqueta NFC del baño.
     - `BrushGuide.kt`: pasos de la guía de cepillado (ADA/NHS/Bass modificada) y mapa de zonas.
     - `Mouth3D.kt`: motor 3D mínimo propio (mallas, cámara, luz, orden de pintor) para la boca animada.
     - `Routine.kt`: editores de rutina (veces al día, modo, horarios) compartidos por Ajustes y el asistente.
-    - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha y estadísticas. `Feedback.kt`: vibración y sonido.
+    - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha (con comodín semanal) y estadísticas. `Feedback.kt`: vibración y sonido.
   - `widget/TodayWidget.kt`: widgets de pantalla de inicio (pequeño, mediano, grande, barra y columna).
 
 ## Compilar

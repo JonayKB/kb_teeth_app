@@ -40,6 +40,10 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
+- **Comodín semanal** (desactivable): un día fallado cada 7 no rompe la racha. No suma, pero tampoco la corta,
+  y solo tapa un día suelto entre días completos. Se marca en el calendario.
+- **Cambio de cepillo**: aviso cada 90 días (ajustable), como recomiendan los dentistas, con botones para
+  marcarlo como cambiado o recordarlo mañana. También aparece en la pantalla Hoy.
 - **Widgets** en cinco formatos con el mismo diseño que la app:
   - Pequeño (2×2): anillo con un tramo por lavado del día, estado del día y próximo aviso.
   - Mediano (4×1): además, la hora de cada lavado y la racha.
