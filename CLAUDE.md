@@ -39,6 +39,8 @@ escanea la etiqueta NFC del baño.
 
 - `presentacion/`: página de presentación en HTML y CSS sin dependencias (capturas reales en `img/`,
   mismas tipografías y gráficos que la app). Si cambia algo visible de la app, actualiza sus capturas.
+  Se publica sola en GitHub Pages (`.github/workflows/pages.yml`) en https://teeth.jonaykb.com cuando
+  cambia algo de `presentacion/`; esos cambios no generan una versión nueva del APK.
 
 ## Compilar
 
