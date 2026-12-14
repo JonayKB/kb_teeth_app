@@ -129,6 +129,10 @@ fun SettingsScreen(
             }
         }
         RemindersSection(store, onChanged)
+        Panel {
+            SectionTitle(Glyphs.Tooth, "Racha y cepillo")
+            HabitsEditor(store, onChanged)
+        }
         RegisterSection(store, onChanged)
         EmergencySection(onChanged)
         GhostButton("Repetir la configuración inicial", onRestartSetup, Modifier.fillMaxWidth())

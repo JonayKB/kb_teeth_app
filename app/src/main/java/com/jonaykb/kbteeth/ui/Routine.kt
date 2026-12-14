@@ -200,6 +200,48 @@ fun DynamicInfo(store: Store, onChanged: () -> Unit) {
     })
 }
 
+/** Comodín de la racha y aviso de cambio de cepillo. */
+@Composable
+fun HabitsEditor(store: Store, onChanged: () -> Unit, showChangedButton: Boolean = true) {
+    val context = LocalContext.current
+    val p = Kb.colors
+    ToggleRow(
+        "Comodín semanal",
+        "Un día fallado cada 7 no rompe la racha (no suma, pero tampoco la corta)",
+        store.jokerEnabled,
+    ) { store.jokerEnabled = it; onChanged() }
+    Hairline()
+    ToggleRow(
+        "Aviso para cambiar el cepillo",
+        "Con las cerdas gastadas limpia mucho peor. Los dentistas recomiendan cambiarlo cada 3 o 4 meses",
+        store.brushChangeEnabled,
+    ) { store.brushChangeEnabled = it; onChanged() }
+    if (store.brushChangeEnabled) {
+        Stepper("Cambiarlo cada", store.brushChangeDays, { "$it días" }, 15, 30, 180) {
+            store.brushChangeDays = it
+            onChanged()
+        }
+        if (store.brushChangedAt == 0L) store.brushChangedAt = System.currentTimeMillis()
+        val due = com.jonaykb.kbteeth.reminders.BrushChange.dueAt(store)
+        val day = 24 * 60 * 60_000L
+        Stepper(
+            "Tu cepillo tiene", com.jonaykb.kbteeth.reminders.BrushChange.ageDays(store),
+            { if (it == 0) "Nuevo" else "$it días" }, 7, 0, 365,
+            detail = due?.let { "Aviso ${dayLabel(dateOf(it))}" },
+        ) {
+            store.brushChangedAt = System.currentTimeMillis() - it * day
+            store.brushSnoozeUntil = 0L
+            onChanged()
+        }
+        if (showChangedButton) {
+            GhostButton("Lo he cambiado hoy", {
+                com.jonaykb.kbteeth.reminders.BrushChange.markChanged(context)
+                onChanged()
+            })
+        }
+    }
+}
+
 /** Ajustes de insistencia de los avisos. */
 @Composable
 fun NagsEditor(store: Store, onChanged: () -> Unit, withCooldown: Boolean = true) {

@@ -91,7 +91,7 @@ fun AppRoot(
             SetupScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onFinishSetup)
         } else Box(Modifier.fillMaxSize().statusBarsPadding()) {
             when (tab) {
-                Tab.HOME -> HomeScreen(version, onOpenSettings = { tab = Tab.SETTINGS })
+                Tab.HOME -> HomeScreen(version, onOpenSettings = { tab = Tab.SETTINGS }, onChanged = onChanged)
                 Tab.HISTORY -> HistoryScreen(version)
                 Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onRestartSetup)
             }

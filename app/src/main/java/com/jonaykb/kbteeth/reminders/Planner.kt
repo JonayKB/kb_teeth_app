@@ -173,6 +173,7 @@ object Planner {
 
         Kind.entries.forEach { schedule(context, it, store.load(it).at) }
         scheduleTick(context, now + TICK_EVERY)
+        BrushChange.check(context)
         com.jonaykb.kbteeth.widget.TodayWidget.updateAll(context)
     }
 

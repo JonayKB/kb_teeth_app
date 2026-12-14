@@ -27,11 +27,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.jonaykb.kbteeth.data.ReminderState
 import com.jonaykb.kbteeth.data.Store
+import com.jonaykb.kbteeth.reminders.BrushChange
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
 
 @Composable
-fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(version: Int, onOpenSettings: () -> Unit, onChanged: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     @Suppress("UNUSED_EXPRESSION") version
     val p = Kb.colors
@@ -40,7 +41,7 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
     val brushes = store.brushes()
     val goal = store.dailyGoal
     val active = store.activeKinds()
-    val stats = Stats(brushes, goal)
+    val stats = Stats.of(store)
     val todays = stats.byDay[today()].orEmpty()
     val done = active.associateWith { k -> todays.firstOrNull { slotOf(it, goal) == k } }
     val wake = Planner.nextWake(context, store)
@@ -79,6 +80,25 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
             }
         }
 
+        AnimatedVisibility(BrushChange.isDue(store, now)) {
+            Panel(color = p.noon.copy(alpha = 0.14f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    GlyphBadge(Glyphs.Tooth, p.noon)
+                    Column(Modifier.weight(1f)) {
+                        Text("Toca cambiar el cepillo", style = MaterialTheme.typography.titleMedium, color = p.ink)
+                        Text(
+                            "Lleva ${BrushChange.ageDays(store, now)} días. Si es eléctrico, cambia el cabezal.",
+                            style = MaterialTheme.typography.bodySmall, color = p.muted,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KbButton("Ya lo he cambiado", { BrushChange.markChanged(context); onChanged() }, glyph = Glyphs.Check)
+                    GhostButton("Mañana", { BrushChange.snooze(context); onChanged() })
+                }
+            }
+        }
+
         DayDial(
             now = now,
             sleepFrom = bedtime,
@@ -103,6 +123,18 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
                         Icon(Glyphs.Flame, null, tint = p.warn, modifier = Modifier.padding(end = 4.dp))
                         Text("$streak días seguidos", style = MaterialTheme.typography.labelMedium, color = p.ink)
                     }
+                }
+                if (stats.jokers && (streak > 0 || stats.jokersUsed().isNotEmpty())) {
+                    val used = stats.jokersUsed().firstOrNull()
+                    Text(
+                        when {
+                            stats.jokerAvailable() -> "Comodín disponible"
+                            used != null -> "Comodín usado ${dayLabel(used)}"
+                            else -> ""
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = p.muted,
+                    )
                 }
             }
         }

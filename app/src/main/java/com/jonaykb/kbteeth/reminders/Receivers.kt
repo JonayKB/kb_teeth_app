@@ -14,7 +14,9 @@ class ReminderReceiver : BroadcastReceiver() {
                     ?.let { runCatching { Kind.valueOf(it) }.getOrNull() } ?: return
                 Reminders.fire(context, kind)
             }
-            Planner.ACTION_TICK -> Planner.replan(context)
+            Planner.ACTION_TICK, BrushChange.ACTION_DUE -> Planner.replan(context)
+            BrushChange.ACTION_CHANGED -> BrushChange.markChanged(context)
+            BrushChange.ACTION_SNOOZE -> BrushChange.snooze(context)
         }
     }
 }

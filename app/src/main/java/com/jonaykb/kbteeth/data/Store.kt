@@ -72,6 +72,30 @@ class Store(context: Context) {
     var fixedMorningMin by int("fixedMorningMin", 8 * 60)
     var fixedMiddayMin by int("fixedMiddayMin", 14 * 60 + 30)
     var fixedNightMin by int("fixedNightMin", 22 * 60 + 30)
+    /** Comodín semanal: un día fallado cada 7 no rompe la racha. */
+    var jokerEnabled: Boolean
+        get() = p.getBoolean("jokerEnabled", true)
+        set(v) { p.edit().putBoolean("jokerEnabled", v).commit() }
+
+    // --- Cambio de cepillo ---
+    var brushChangeEnabled: Boolean
+        get() = p.getBoolean("brushChangeEnabled", true)
+        set(v) { p.edit().putBoolean("brushChangeEnabled", v).commit() }
+    /** Cada cuántos días cambiarlo (la ADA recomienda cada 3-4 meses). */
+    var brushChangeDays by int("brushChangeDays", 90)
+    /** Cuándo se cambió por última vez (0 = aún no se sabe; se toma la primera vez que se mira). */
+    var brushChangedAt: Long
+        get() = p.getLong("brushChangedAt", 0L)
+        set(v) { p.edit().putLong("brushChangedAt", v).commit() }
+    /** Aviso pospuesto hasta aquí. */
+    var brushSnoozeUntil: Long
+        get() = p.getLong("brushSnoozeUntil", 0L)
+        set(v) { p.edit().putLong("brushSnoozeUntil", v).commit() }
+    /** Último aviso de cambio mostrado (para no repetirlo). */
+    var brushNotifiedAt: Long
+        get() = p.getLong("brushNotifiedAt", 0L)
+        set(v) { p.edit().putLong("brushNotifiedAt", v).commit() }
+
     /** Versión del asistente inicial ya completada (0 = nunca). */
     var setupVersion by int("setupVersion", 0)
 

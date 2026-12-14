@@ -48,7 +48,7 @@ private enum class Step(val title: String, val subtitle: String) {
     MODE("¿Cuándo te aviso?", "Elige cómo calculo la hora de cada aviso."),
     TIMES("Tus horarios", ""),
     NAGS("Si no me haces caso", "Cada aviso se repite hasta que acerques el móvil a la etiqueta."),
-    EXTRAS("Al lavarte", "Lo que pasa cuando acercas el móvil a la etiqueta."),
+    EXTRAS("Al lavarte", "Lo que pasa al acercar el móvil a la etiqueta, la racha y el cepillo."),
     PERMISSIONS("Permisos", "Sin estos permisos los avisos pueden llegar tarde o no llegar."),
     TAG("La etiqueta del baño", "Solo cuentan los lavados registrados con ella, así no se puede hacer trampa desde la cama."),
 }
@@ -122,6 +122,8 @@ fun SetupScreen(
                             store.feedbackSound = it
                             onChanged()
                         }
+                        Hairline()
+                        HabitsEditor(store, onChanged, showChangedButton = false)
                         Hairline()
                         Eyebrow("Tema")
                         Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
