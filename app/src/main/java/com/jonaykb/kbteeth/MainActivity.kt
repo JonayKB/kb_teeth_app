@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
         when (val r = Reminders.recordBrush(this)) {
             is Reminders.Result.Recorded -> {
                 val store = Store(this)
-                val stats = Stats(store.brushes(), store.dailyGoal)
+                val stats = Stats.of(store)
                 Feedback.success(this)
                 overlay.value = Overlay.Success(
                     r.time, stats.count(today()), store.dailyGoal, slotOf(r.time, store.dailyGoal), stats.streak(),

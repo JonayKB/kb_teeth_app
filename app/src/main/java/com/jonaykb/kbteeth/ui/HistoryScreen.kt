@@ -40,7 +40,7 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
     val p = Kb.colors
     val store = Store(context)
     val goal = store.dailyGoal
-    val stats = Stats(store.brushes(), goal)
+    val stats = Stats.of(store)
     val today = today()
     val days = (0L until 21L).map { today.minusDays(it) }
 
@@ -68,6 +68,7 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
                     Legend(p.accent, if (goal == 1) "hecho" else "$goal lavados")
                     if (goal > 1) Legend(p.accent.copy(alpha = 0.35f), "a medias")
                     Legend(p.surfaceAlt, "ninguno")
+                    if (stats.jokers) Legend(p.warn, "comodín")
                 }
             }
         }
@@ -127,6 +128,7 @@ private fun StatTile(label: String, value: String, unit: String, modifier: Modif
 private fun MonthGrid(stats: Stats, today: LocalDate) {
     val p = Kb.colors
     val start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(4)
+    val jokers = stats.jokersUsed(today).toSet()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("L", "M", "X", "J", "V", "S", "D").forEach {
@@ -150,7 +152,13 @@ private fun MonthGrid(stats: Stats, today: LocalDate) {
                     }
                     Box(
                         Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(bg)
-                            .then(if (day == today) Modifier.border(2.dp, p.ink, RoundedCornerShape(10.dp)) else Modifier),
+                            .then(
+                                when {
+                                    day == today -> Modifier.border(2.dp, p.ink, RoundedCornerShape(10.dp))
+                                    day in jokers -> Modifier.border(2.dp, p.warn, RoundedCornerShape(10.dp))
+                                    else -> Modifier
+                                }
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

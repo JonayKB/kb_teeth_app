@@ -95,7 +95,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
     val p = palette(context, store)
     val goal = store.dailyGoal
     val active = store.activeKinds()
-    val stats = Stats(store.brushes(), goal)
+    val stats = Stats.of(store)
     val todays = stats.byDay[today()].orEmpty()
     val done = active.associateWith { k -> todays.firstOrNull { slotOf(it, goal) == k } }
     val next = active.map { store.load(it).at }.filter { it != 0L }.minOrNull()

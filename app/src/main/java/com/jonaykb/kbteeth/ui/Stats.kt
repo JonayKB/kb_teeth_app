@@ -2,33 +2,58 @@ package com.jonaykb.kbteeth.ui
 
 import java.time.LocalDate
 
-/** Cálculos sobre el historial de lavados. */
-class Stats(brushes: List<Long>, val goal: Int = 2) {
+/**
+ * Cálculos sobre el historial de lavados.
+ *
+ * @param jokers comodín: un día sin completar cada 7 días no rompe la racha (no suma, pero tampoco
+ * la corta). Solo tapa un día suelto entre días completos.
+ */
+class Stats(brushes: List<Long>, val goal: Int = 2, val jokers: Boolean = false) {
+    companion object {
+        fun of(store: com.jonaykb.kbteeth.data.Store) =
+            Stats(store.brushes(), store.dailyGoal, store.jokerEnabled)
+
+        private const val JOKER_EVERY_DAYS = 7L
+    }
+
     val byDay: Map<LocalDate, List<Long>> = brushes.groupBy { logicalDate(it) }
 
     fun count(day: LocalDate) = byDay[day]?.size ?: 0
 
     fun complete(day: LocalDate) = count(day) >= goal
 
-    /** Días seguidos con todos los lavados, terminando hoy (si ya está completo) o ayer. */
-    fun streak(today: LocalDate = today()): Int {
-        var day = if (complete(today)) today else today.minusDays(1)
+    /** Racha que termina en [end] (hacia atrás) y días tapados con comodín. */
+    private fun walk(end: LocalDate): Pair<Int, List<LocalDate>> {
+        var day = end
         var n = 0
-        while (complete(day)) { n++; day = day.minusDays(1) }
-        return n
+        val used = mutableListOf<LocalDate>()
+        while (true) {
+            if (complete(day)) {
+                n++
+            } else {
+                val free = used.lastOrNull()?.let { it.toEpochDay() - day.toEpochDay() >= JOKER_EVERY_DAYS } ?: true
+                // El comodín solo une dos tramos: el día anterior tiene que estar completo.
+                if (!jokers || !free || !complete(day.minusDays(1))) break
+                used += day
+            }
+            day = day.minusDays(1)
+        }
+        return n to used
     }
 
-    fun bestStreak(): Int {
-        var best = 0
-        var run = 0
-        var prev: LocalDate? = null
-        byDay.keys.sorted().filter { complete(it) }.forEach { d ->
-            run = if (prev != null && prev!!.plusDays(1) == d) run + 1 else 1
-            best = maxOf(best, run)
-            prev = d
-        }
-        return best
-    }
+    private fun streakEnd(today: LocalDate) = if (complete(today)) today else today.minusDays(1)
+
+    /** Días seguidos con todos los lavados, terminando hoy (si ya está completo) o ayer. */
+    fun streak(today: LocalDate = today()): Int = walk(streakEnd(today)).first
+
+    /** Días de la racha actual salvados con comodín (del más reciente al más antiguo). */
+    fun jokersUsed(today: LocalDate = today()): List<LocalDate> = walk(streakEnd(today)).second
+
+    /** El comodín se puede usar si el último de la racha actual fue hace 7 días o más. */
+    fun jokerAvailable(today: LocalDate = today()): Boolean =
+        jokers && jokersUsed(today).firstOrNull()?.let { today.toEpochDay() - it.toEpochDay() >= JOKER_EVERY_DAYS } ?: jokers
+
+    fun bestStreak(): Int = byDay.keys.filter { complete(it) }.maxOfOrNull { walk(it).first } ?: 0
 
     /** Días completos de los [days] anteriores a hoy. */
     fun completeLast(days: Int, today: LocalDate = today()) =
