@@ -34,10 +34,12 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
-- **Widgets** en tres tamaños con el mismo diseño que la app:
+- **Widgets** en cinco formatos con el mismo diseño que la app:
   - Pequeño (2×2): anillo de mañana y noche, estado del día y próximo aviso.
   - Mediano (4×1): además, la hora de cada lavado y la racha.
   - Grande (4×2): además, los últimos 7 días.
+  - Barra horizontal (4×1): anillo, estado, próximo aviso y racha en una sola fila.
+  - Columna vertical (1×4): anillo, hora de la mañana y de la noche, próximo aviso y racha.
 - **Tema claro y oscuro** (o el del sistema).
 
 Todo se puede ajustar en *Ajustes*.
