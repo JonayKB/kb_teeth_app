@@ -38,7 +38,9 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     @Suppress("UNUSED_EXPRESSION") version
     val p = Kb.colors
-    val stats = Stats(Store(context).brushes())
+    val store = Store(context)
+    val goal = store.dailyGoal
+    val stats = Stats(store.brushes(), goal)
     val today = today()
     val days = (0L until 21L).map { today.minusDays(it) }
 
@@ -63,8 +65,8 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
                 Eyebrow("Calendario")
                 MonthGrid(stats, today)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Legend(p.accent, "2 lavados")
-                    Legend(p.accent.copy(alpha = 0.35f), "1 lavado")
+                    Legend(p.accent, if (goal == 1) "hecho" else "$goal lavados")
+                    if (goal > 1) Legend(p.accent.copy(alpha = 0.35f), "a medias")
                     Legend(p.surfaceAlt, "ninguno")
                 }
             }
@@ -72,9 +74,10 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
         item {
             Panel {
                 Eyebrow("Tus horas habituales (14 días)")
-                AverageRow(Glyphs.Sun, "Mañana", stats.averageMinute(true), p.accent)
-                Hairline()
-                AverageRow(Glyphs.Moon, "Noche", stats.averageMinute(false), p.night)
+                store.activeKinds().forEachIndexed { i, kind ->
+                    if (i > 0) Hairline()
+                    AverageRow(Glyphs.of(kind), kind.label, stats.averageMinute(kind), p.colorOf(kind))
+                }
             }
         }
         item { Eyebrow("Día a día", Modifier.padding(top = 6.dp)) }
@@ -82,7 +85,7 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
             val times = stats.byDay[day].orEmpty()
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(2) { i ->
+                    repeat(goal) { i ->
                         Box(
                             Modifier.size(10.dp).clip(CircleShape)
                                 .background(if (i < times.size) p.accent else p.surfaceAlt)
@@ -141,8 +144,8 @@ private fun MonthGrid(stats: Stats, today: LocalDate) {
                     val future = day.isAfter(today)
                     val bg = when {
                         future -> Color.Transparent
-                        n >= 2 -> p.accent
-                        n == 1 -> p.accent.copy(alpha = 0.35f)
+                        n >= stats.goal -> p.accent
+                        n >= 1 -> p.accent.copy(alpha = 0.35f)
                         else -> p.surfaceAlt
                     }
                     Box(
@@ -155,7 +158,7 @@ private fun MonthGrid(stats: Stats, today: LocalDate) {
                             style = MaterialTheme.typography.labelMedium,
                             color = when {
                                 future -> p.muted.copy(alpha = 0.4f)
-                                n >= 2 -> p.onAccent
+                                n >= stats.goal -> p.onAccent
                                 else -> p.ink.copy(alpha = 0.75f)
                             },
                         )

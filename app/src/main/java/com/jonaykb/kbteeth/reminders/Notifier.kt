@@ -36,6 +36,10 @@ object Notifier {
                 "Aviso ${nags + 1}. Ve al baño y acerca el móvil a la etiqueta."
             kind == Kind.MORNING -> "Buenos días: toca lavarse los dientes" to
                 "Ve al baño y acerca el móvil a la etiqueta NFC."
+            kind == Kind.MIDDAY -> "Después de comer: toca lavarse los dientes" to
+                "Ve al baño y acerca el móvil a la etiqueta NFC."
+            store.mode == com.jonaykb.kbteeth.data.Mode.FIXED -> "Antes de dormir: lávate los dientes" to
+                "Ve al baño y acerca el móvil a la etiqueta NFC."
             else -> {
                 val bed = Planner.bedtimeFor(store, store.load(Kind.NIGHT).anchor)
                 "Prepárate para dormir" to

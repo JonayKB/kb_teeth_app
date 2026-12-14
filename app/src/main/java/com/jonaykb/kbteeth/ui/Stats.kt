@@ -3,14 +3,14 @@ package com.jonaykb.kbteeth.ui
 import java.time.LocalDate
 
 /** Cálculos sobre el historial de lavados. */
-class Stats(brushes: List<Long>) {
+class Stats(brushes: List<Long>, val goal: Int = 2) {
     val byDay: Map<LocalDate, List<Long>> = brushes.groupBy { logicalDate(it) }
 
     fun count(day: LocalDate) = byDay[day]?.size ?: 0
 
-    fun complete(day: LocalDate) = count(day) >= 2
+    fun complete(day: LocalDate) = count(day) >= goal
 
-    /** Días seguidos con 2 lavados, terminando hoy (si ya está completo) o ayer. */
+    /** Días seguidos con todos los lavados, terminando hoy (si ya está completo) o ayer. */
     fun streak(today: LocalDate = today()): Int {
         var day = if (complete(today)) today else today.minusDays(1)
         var n = 0
@@ -34,12 +34,13 @@ class Stats(brushes: List<Long>) {
     fun completeLast(days: Int, today: LocalDate = today()) =
         (1..days).count { complete(today.minusDays(it.toLong())) }
 
-    /** Hora media (minuto del día) de los lavados de mañana o de noche en los últimos 14 días. */
-    fun averageMinute(morning: Boolean, today: LocalDate = today()): Int? {
+    /** Hora media (minuto del día) de los lavados de un momento del día en los últimos 14 días. */
+    fun averageMinute(kind: com.jonaykb.kbteeth.data.Kind, today: LocalDate = today()): Int? {
         val from = today.minusDays(14)
+        val night = kind == com.jonaykb.kbteeth.data.Kind.NIGHT
         val mins = byDay.filterKeys { it > from }.values.flatten()
-            .filter { isMorning(it) == morning }
-            .map { m -> minuteOfDay(m).let { if (!morning && it < 4 * 60) it + 24 * 60 else it } }
+            .filter { slotOf(it, goal) == kind }
+            .map { m -> minuteOfDay(m).let { if (night && it < 4 * 60) it + 24 * 60 else it } }
         if (mins.isEmpty()) return null
         return mins.average().toInt() % (24 * 60)
     }

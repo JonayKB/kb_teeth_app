@@ -28,6 +28,23 @@ fun hourOf(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(zone).hour
 /** Lavados entre las 4:00 y las 14:59 son de mañana; el resto, de noche. */
 fun isMorning(millis: Long): Boolean = hourOf(millis) in 4..14
 
+/**
+ * A qué momento del día corresponde un lavado según cuántas veces al día te lavas.
+ * Con 3: mañana de 4:00 a 11:59, mediodía de 12:00 a 16:59 y noche el resto.
+ */
+fun slotOf(millis: Long, goal: Int): com.jonaykb.kbteeth.data.Kind {
+    val h = hourOf(millis)
+    return when (goal) {
+        1 -> com.jonaykb.kbteeth.data.Kind.NIGHT
+        3 -> when (h) {
+            in 4..11 -> com.jonaykb.kbteeth.data.Kind.MORNING
+            in 12..16 -> com.jonaykb.kbteeth.data.Kind.MIDDAY
+            else -> com.jonaykb.kbteeth.data.Kind.NIGHT
+        }
+        else -> if (isMorning(millis)) com.jonaykb.kbteeth.data.Kind.MORNING else com.jonaykb.kbteeth.data.Kind.NIGHT
+    }
+}
+
 fun minuteOfDay(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(zone).let { it.hour * 60 + it.minute }
 
 fun dayLabel(date: LocalDate): String {

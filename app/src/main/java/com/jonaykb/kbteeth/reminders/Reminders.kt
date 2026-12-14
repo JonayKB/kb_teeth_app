@@ -13,10 +13,13 @@ object Reminders {
         when {
             s.at == 0L -> Unit
             store.brushedSince(s.windowStart) -> {
-                conclude(store, kind)
+                conclude(store, kind, store.brushes().last { it >= s.windowStart })
                 Notifier.cancel(context, kind)
             }
-            s.nags >= store.maxNags -> conclude(store, kind)
+            s.nags >= store.maxNags -> {
+                conclude(store, kind, null)
+                Notifier.cancel(context, kind)
+            }
             else -> {
                 Notifier.show(context, kind, s.nags)
                 store.save(kind, s.copy(nags = s.nags + 1, at = now + store.nagIntervalMin * 60_000L))
@@ -42,19 +45,38 @@ object Reminders {
         val store = Store(context)
         cooldownUntil(store, time)?.let { return Result.Cooldown(store.brushes().last(), it) }
         store.addBrush(time)
-        Kind.entries.forEach { kind ->
-            val s = store.load(kind)
-            if (s.at != 0L && s.windowStart <= time) {
-                conclude(store, kind)
+        // Un lavado cuenta para un solo momento: el más antiguo que esté abierto.
+        Kind.entries
+            .map { it to store.load(it) }
+            .filter { (_, s) -> s.at != 0L && s.windowStart <= time }
+            .minByOrNull { (_, s) -> s.windowStart }
+            ?.let { (kind, _) ->
+                conclude(store, kind, time)
                 Notifier.cancel(context, kind)
             }
-        }
         Planner.replan(context)
         return Result.Recorded(time)
     }
 
-    private fun conclude(store: Store, kind: Kind) {
+    /** Cierra el ciclo de [kind] y apunta cómo fue. [brushedAt] = null si no te lavaste. */
+    private fun conclude(store: Store, kind: Kind, brushedAt: Long?) {
         val s = store.load(kind)
         store.save(kind, s.copy(at = 0L, nags = 0, doneFor = s.anchor))
+        if (s.base == 0L) return
+        val outcome = when {
+            brushedAt == null -> Learner.Outcome.MISSED
+            s.nags == 0 -> Learner.Outcome.EARLY
+            else -> Learner.Outcome.PROMPTED
+        }
+        Learner.record(
+            store, kind,
+            Learner.Entry(
+                day = java.time.Instant.ofEpochMilli(s.base).atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate().toEpochDay(),
+                used = s.offset,
+                outcome = outcome,
+                brushed = brushedAt?.let { ((it - s.base) / 60_000L).toInt() },
+            ),
+        )
     }
 }

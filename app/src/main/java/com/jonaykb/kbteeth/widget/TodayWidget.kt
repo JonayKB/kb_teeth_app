@@ -24,7 +24,8 @@ import com.jonaykb.kbteeth.ui.LightPalette
 import com.jonaykb.kbteeth.ui.Palette
 import com.jonaykb.kbteeth.ui.Stats
 import com.jonaykb.kbteeth.ui.formatTime
-import com.jonaykb.kbteeth.ui.isMorning
+import com.jonaykb.kbteeth.ui.slotOf
+import com.jonaykb.kbteeth.ui.colorOf
 import com.jonaykb.kbteeth.ui.shortWhen
 import com.jonaykb.kbteeth.ui.today
 import java.time.LocalDate
@@ -34,7 +35,7 @@ enum class WidgetSize { SMALL, MEDIUM, LARGE, BAR, TOWER }
 
 /**
  * Widgets de pantalla de inicio con el diseño de la app (sigue el tema elegido):
- * - Pequeño (2×2): anillo de mañana/noche con "1/2" y el estado.
+ * - Pequeño (2×2): anillo con un tramo por momento del día, "1/2" y el estado.
  * - Mediano (4×1): anillo, estado, horas, próximo aviso y racha.
  * - Grande (4×2): lo del mediano más la última semana.
  * - Barra (4×1): anillo, estado, próximo aviso y racha en una fila.
@@ -92,11 +93,12 @@ private fun palette(context: Context, store: Store): Palette {
 fun views(context: Context, size: WidgetSize): RemoteViews {
     val store = Store(context)
     val p = palette(context, store)
-    val stats = Stats(store.brushes())
+    val goal = store.dailyGoal
+    val active = store.activeKinds()
+    val stats = Stats(store.brushes(), goal)
     val todays = stats.byDay[today()].orEmpty()
-    val morning = todays.firstOrNull { isMorning(it) }
-    val night = todays.firstOrNull { !isMorning(it) }
-    val next = Kind.entries.map { store.load(it).at }.filter { it != 0L }.minOrNull()
+    val done = active.associateWith { k -> todays.firstOrNull { slotOf(it, goal) == k } }
+    val next = active.map { store.load(it).at }.filter { it != 0L }.minOrNull()
     val streak = stats.streak()
     val layout = when (size) {
         WidgetSize.SMALL -> R.layout.widget_small
@@ -105,11 +107,12 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         WidgetSize.BAR -> R.layout.widget_bar
         WidgetSize.TOWER -> R.layout.widget_tower
     }
+    val missing = active.filter { done[it] == null }
     val status = when {
-        todays.size >= 2 -> "Día completo"
-        morning != null -> "Falta la noche"
-        night != null -> "Falta la mañana"
-        else -> "Faltan los dos"
+        todays.size >= goal || missing.isEmpty() -> "Día completo"
+        missing.size == 1 -> "Falta " + if (missing[0] == Kind.MIDDAY) "el mediodía" else "la ${missing[0].label.lowercase()}"
+        missing.size == 2 && goal == 2 -> "Faltan los dos"
+        else -> "Faltan ${missing.size}"
     }
 
     return RemoteViews(context.packageName, layout).apply {
@@ -119,7 +122,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         )
         setImageViewBitmap(
             R.id.widget_ring,
-            ring(context, p, todays.size, morning != null, night != null, when (size) { WidgetSize.SMALL -> 96; WidgetSize.BAR -> 48; WidgetSize.TOWER -> 64; else -> 76 }),
+            ring(context, p, todays.size, goal, active.map { p.colorOf(it) to (done[it] != null) }, when (size) { WidgetSize.SMALL -> 96; WidgetSize.BAR -> 48; WidgetSize.TOWER -> 64; else -> 76 }),
         )
         if (size == WidgetSize.TOWER) {
             fun slot(id: Int, labelId: Int, text: String?, color: Int) {
@@ -127,8 +130,16 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
                 setTextColor(id, if (text != null) color else p.muted.toArgb())
                 setTextColor(labelId, p.muted.toArgb())
             }
-            slot(R.id.widget_morning, R.id.widget_morning_label, morning?.let { formatTime(it) }, p.accent.toArgb())
-            slot(R.id.widget_night, R.id.widget_night_label, night?.let { formatTime(it) }, p.night.toArgb())
+            listOf(
+                Triple(Kind.MORNING, R.id.widget_morning, R.id.widget_morning_label),
+                Triple(Kind.MIDDAY, R.id.widget_midday, R.id.widget_midday_label),
+                Triple(Kind.NIGHT, R.id.widget_night, R.id.widget_night_label),
+            ).forEach { (k, id, labelId) ->
+                val visible = if (k in active) android.view.View.VISIBLE else android.view.View.GONE
+                setViewVisibility(id, visible)
+                setViewVisibility(labelId, visible)
+                slot(id, labelId, done[k]?.let { formatTime(it) }, p.colorOf(k).toArgb())
+            }
             slot(R.id.widget_alert, R.id.widget_alert_label, next?.let { formatTime(it) }, p.ink.toArgb())
             setTextViewText(R.id.widget_streak, "$streak")
             setTextColor(R.id.widget_streak, p.ink.toArgb())
@@ -150,7 +161,10 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
             setTextColor(R.id.widget_eyebrow, p.muted.toArgb())
             setTextViewText(
                 R.id.widget_slots,
-                "Mañana ${morning?.let { formatTime(it) } ?: "—"}   ·   Noche ${night?.let { formatTime(it) } ?: "—"}",
+                active.joinToString(if (active.size > 2) "  ·  " else "   ·   ") { k ->
+                    val label = if (active.size > 2) k.label.take(3) + "." else k.label
+                    "$label ${done[k]?.let { formatTime(it) } ?: "—"}"
+                },
             )
             setTextColor(R.id.widget_slots, p.muted.toArgb())
             setTextViewText(R.id.widget_next, next?.let { "Próximo aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
@@ -181,8 +195,8 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
 private fun displayFont(context: Context): Typeface =
     Typeface.create(ResourcesCompat.getFont(context, R.font.space_grotesk) ?: Typeface.DEFAULT, Typeface.BOLD)
 
-/** Anillo: mitad derecha = mañana, mitad izquierda = noche; en el centro, "1/2". */
-private fun ring(context: Context, p: Palette, count: Int, morning: Boolean, night: Boolean, dp: Int): Bitmap {
+/** Anillo con un tramo por momento del día (en sentido horario desde arriba); en el centro, "1/2". */
+private fun ring(context: Context, p: Palette, count: Int, goal: Int, parts: List<Pair<androidx.compose.ui.graphics.Color, Boolean>>, dp: Int): Bitmap {
     val density = context.resources.displayMetrics.density
     val size = (dp * density).toInt()
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -196,13 +210,12 @@ private fun ring(context: Context, p: Palette, count: Int, morning: Boolean, nig
     }
     paint.color = p.surfaceAlt.toArgb()
     c.drawArc(rect, 0f, 360f, false, paint)
-    if (morning) {
-        paint.color = p.accent.toArgb()
-        c.drawArc(rect, -84f, 168f, false, paint)
-    }
-    if (night) {
-        paint.color = p.night.toArgb()
-        c.drawArc(rect, 96f, 168f, false, paint)
+    val sweep = 360f / parts.size
+    val gap = if (parts.size > 1) 12f else 0f
+    parts.forEachIndexed { i, (color, filled) ->
+        if (!filled) return@forEachIndexed
+        paint.color = color.toArgb()
+        c.drawArc(rect, -90f + i * sweep + gap / 2f, sweep - gap, false, paint)
     }
     val big = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = displayFont(context)
@@ -214,11 +227,11 @@ private fun ring(context: Context, p: Palette, count: Int, morning: Boolean, nig
         color = p.muted.toArgb()
     }
     val n = count.coerceAtMost(9).toString()
-    val total = big.measureText(n) + small.measureText("/2")
+    val total = big.measureText(n) + small.measureText("/$goal")
     val x = (size - total) / 2f
     val y = size / 2f - (big.descent() + big.ascent()) / 2f
     c.drawText(n, x, y, big)
-    c.drawText("/2", x + big.measureText(n), y, small)
+    c.drawText("/$goal", x + big.measureText(n), y, small)
     return bmp
 }
 
@@ -258,15 +271,15 @@ private fun week(context: Context, p: Palette, stats: Stats): Bitmap {
         c.drawText(letters[day.dayOfWeek.value - 1], cx, 11 * density, label)
         val n = stats.count(day)
         fill.color = when {
-            n >= 2 -> p.accent.toArgb()
-            n == 1 -> p.accent.copy(alpha = 0.35f).toArgb()
+            n >= stats.goal -> p.accent.toArgb()
+            n >= 1 -> p.accent.copy(alpha = 0.35f).toArgb()
             else -> p.surfaceAlt.toArgb()
         }
         val top = 16 * density
         val r = RectF(cx - box / 2f, top, cx + box / 2f, top + box)
         c.drawRoundRect(r, 9 * density, 9 * density, fill)
         if (day == today) c.drawRoundRect(r, 9 * density, 9 * density, outline)
-        num.color = if (n >= 2) p.onAccent.toArgb() else p.ink.copy(alpha = 0.75f).toArgb()
+        num.color = if (n >= stats.goal) p.onAccent.toArgb() else p.ink.copy(alpha = 0.75f).toArgb()
         c.drawText(day.dayOfMonth.toString(), cx, r.centerY() - (num.descent() + num.ascent()) / 2f, num)
     }
     return bmp

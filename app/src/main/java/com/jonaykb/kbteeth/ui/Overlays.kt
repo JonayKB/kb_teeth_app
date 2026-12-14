@@ -51,7 +51,13 @@ import kotlinx.coroutines.launch
 
 /** Lo que se muestra a pantalla completa al acercar la etiqueta. */
 sealed interface Overlay {
-    data class Success(val time: Long, val today: Int, val morning: Boolean, val streak: Int) : Overlay
+    data class Success(
+        val time: Long,
+        val today: Int,
+        val goal: Int,
+        val kind: com.jonaykb.kbteeth.data.Kind,
+        val streak: Int,
+    ) : Overlay
     data class Cooldown(val last: Long, val until: Long) : Overlay
     data class Invalid(val title: String, val message: String) : Overlay
     data class Timer(val startedAt: Long) : Overlay
@@ -132,12 +138,14 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
             drawPath(partial, p.accent, style = Stroke(stroke * 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         Spacer(Modifier.height(8.dp))
-        Eyebrow(if (s.morning) "Lavado de mañana" else "Lavado de noche", color = p.accent)
+        Eyebrow("Lavado de ${s.kind.label.lowercase()}", color = p.accent)
         Text(formatTime(s.time), style = MaterialTheme.typography.displayLarge, color = p.ink)
         Text(
             when {
-                s.today >= 2 -> "Día completo. Buen trabajo."
-                s.morning -> "Uno hecho. Esta noche, el otro."
+                s.today >= s.goal -> "Día completo. Buen trabajo."
+                s.kind == com.jonaykb.kbteeth.data.Kind.MORNING && s.goal >= 3 -> "Uno hecho. El siguiente, después de comer."
+                s.kind == com.jonaykb.kbteeth.data.Kind.MORNING -> "Uno hecho. Esta noche, el otro."
+                s.kind == com.jonaykb.kbteeth.data.Kind.MIDDAY -> "Hecho. Esta noche, el último."
                 else -> "Hecho. Ya puedes ir a dormir."
             },
             style = MaterialTheme.typography.titleLarge,
@@ -146,7 +154,7 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("${s.today.coerceAtMost(2)} de 2 hoy")
+            Chip("${s.today.coerceAtMost(s.goal)} de ${s.goal} hoy")
             if (s.streak > 0) Chip("Racha: ${s.streak} días", color = p.bg, background = p.ink)
         }
         Spacer(Modifier.height(10.dp))

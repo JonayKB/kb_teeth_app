@@ -31,6 +31,8 @@ data class Palette(
     val accent: Color,
     val onAccent: Color,
     val night: Color,
+    /** Mediodía (después de comer). */
+    val noon: Color,
     val warn: Color,
     val isDark: Boolean,
 )
@@ -45,6 +47,7 @@ val LightPalette = Palette(
     accent = Color(0xFF0F9E7B),
     onAccent = Color(0xFFFFFFFF),
     night = Color(0xFF3341B5),
+    noon = Color(0xFFB7790A),
     warn = Color(0xFFD24E2A),
     isDark = false,
 )
@@ -59,9 +62,17 @@ val DarkPalette = Palette(
     accent = Color(0xFF5BE0B3),
     onAccent = Color(0xFF05261B),
     night = Color(0xFF9AA5FF),
+    noon = Color(0xFFF2C46B),
     warn = Color(0xFFFF7E5E),
     isDark = true,
 )
+
+/** Color de cada momento del día. */
+fun Palette.colorOf(kind: com.jonaykb.kbteeth.data.Kind): Color = when (kind) {
+    com.jonaykb.kbteeth.data.Kind.MORNING -> accent
+    com.jonaykb.kbteeth.data.Kind.MIDDAY -> noon
+    com.jonaykb.kbteeth.data.Kind.NIGHT -> night
+}
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
 

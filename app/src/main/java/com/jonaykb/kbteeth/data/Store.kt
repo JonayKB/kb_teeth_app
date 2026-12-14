@@ -6,10 +6,28 @@ import java.util.UUID
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-/** Los dos momentos del día en los que hay que lavarse los dientes. */
-enum class Kind(val key: String, val requestCode: Int, val notificationId: Int) {
-    MORNING("morning", 1, 101),
-    NIGHT("night", 2, 102),
+/** Momentos del día en los que hay que lavarse los dientes (en orden). */
+enum class Kind(val key: String, val requestCode: Int, val notificationId: Int, val label: String) {
+    MORNING("morning", 1, 101, "Mañana"),
+    MIDDAY("midday", 4, 103, "Mediodía"),
+    NIGHT("night", 2, 102, "Noche"),
+}
+
+/** Cómo se calculan los avisos. */
+enum class Mode(val label: String) {
+    /** Siempre a la misma hora. */
+    FIXED("Horas fijas"),
+    /** Mañana después de la alarma; noche según la hora a la que te levantas mañana. */
+    ALARM("Según tu alarma"),
+    /** Como [ALARM], pero cada aviso fallado se mueve hacia las horas en las que sí te lavas. */
+    DYNAMIC("Dinámico"),
+}
+
+/** Momentos activos según cuántas veces al día quieres lavarte. 1 = solo la noche (la más importante). */
+fun kindsFor(goal: Int): List<Kind> = when (goal) {
+    1 -> listOf(Kind.NIGHT)
+    3 -> listOf(Kind.MORNING, Kind.MIDDAY, Kind.NIGHT)
+    else -> listOf(Kind.MORNING, Kind.NIGHT)
 }
 
 /**
@@ -27,6 +45,10 @@ data class ReminderState(
     val anchor: Long = 0L,
     val nags: Int = 0,
     val doneFor: Long = 0L,
+    /** Hora del primer aviso sin el desplazamiento aprendido (para comparar días entre sí). */
+    val base: Long = 0L,
+    /** Desplazamiento aprendido (min) que se aplicó a [base] en este ciclo. */
+    val offset: Int = 0,
 )
 
 fun isXiaomi(): Boolean =
@@ -38,6 +60,30 @@ fun isXiaomi(): Boolean =
 class Store(context: Context) {
     private val p: SharedPreferences =
         context.applicationContext.getSharedPreferences("kbteeth", Context.MODE_PRIVATE)
+
+    // --- Rutina ---
+    /** Cuántas veces al día: 1, 2 o 3. */
+    var dailyGoal by int("dailyGoal", 2)
+    var modeIndex by int("mode", Mode.ALARM.ordinal)
+    var mode: Mode
+        get() = Mode.entries.getOrElse(modeIndex) { Mode.ALARM }
+        set(v) { modeIndex = v.ordinal }
+    /** Horas fijas (minutos desde las 00:00). La de mediodía se usa en todos los modos. */
+    var fixedMorningMin by int("fixedMorningMin", 8 * 60)
+    var fixedMiddayMin by int("fixedMiddayMin", 14 * 60 + 30)
+    var fixedNightMin by int("fixedNightMin", 22 * 60 + 30)
+    /** Versión del asistente inicial ya completada (0 = nunca). */
+    var setupVersion by int("setupVersion", 0)
+
+    fun activeKinds() = kindsFor(dailyGoal)
+
+    /** Desplazamiento aprendido en modo dinámico, en minutos. */
+    fun offset(kind: Kind) = p.getInt("${kind.key}_learned", 0)
+    fun setOffset(kind: Kind, v: Int) { p.edit().putInt("${kind.key}_learned", v).commit() }
+
+    /** Resultados de los últimos ciclos ("día:usado:resultado:lavado", separados por ';'). */
+    fun outcomesRaw(kind: Kind): String = p.getString("${kind.key}_outcomes", "")!!
+    fun setOutcomesRaw(kind: Kind, v: String) { p.edit().putString("${kind.key}_outcomes", v).commit() }
 
     // --- Ajustes ---
     var morningDelayMin by int("morningDelayMin", 20)
@@ -115,6 +161,8 @@ class Store(context: Context) {
         anchor = p.getLong("${kind.key}_anchor", 0L),
         nags = p.getInt("${kind.key}_nags", 0),
         doneFor = p.getLong("${kind.key}_doneFor", 0L),
+        base = p.getLong("${kind.key}_base", 0L),
+        offset = p.getInt("${kind.key}_offset", 0),
     )
 
     fun save(kind: Kind, s: ReminderState) {
@@ -124,6 +172,8 @@ class Store(context: Context) {
             .putLong("${kind.key}_anchor", s.anchor)
             .putInt("${kind.key}_nags", s.nags)
             .putLong("${kind.key}_doneFor", s.doneFor)
+            .putLong("${kind.key}_base", s.base)
+            .putInt("${kind.key}_offset", s.offset)
             .commit()
     }
 

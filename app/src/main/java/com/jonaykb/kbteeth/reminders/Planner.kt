@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.jonaykb.kbteeth.data.Kind
+import com.jonaykb.kbteeth.data.Mode
 import com.jonaykb.kbteeth.data.ReminderState
 import com.jonaykb.kbteeth.data.Store
 import java.time.LocalDate
@@ -16,9 +17,13 @@ import java.time.ZonedDateTime
 /**
  * Calcula cuándo avisar a partir de la próxima alarma del móvil y programa los avisos.
  *
- * - Mañana: [Store.morningDelayMin] minutos después de que suene la alarma.
- * - Noche: hora de dormir (alarma - [Store.sleepMinutes]) menos [Store.nightLeadMin].
- * - Si no hay alarma en las próximas 30 h se usa [Store.fallbackWakeMin].
+ * - Modo alarma (y dinámico, que parte de él):
+ *   - Mañana: [Store.morningDelayMin] minutos después de que suene la alarma.
+ *   - Noche: hora de dormir (alarma - [Store.sleepMinutes]) menos [Store.nightLeadMin].
+ *   - Si no hay alarma en las próximas 30 h se usa [Store.fallbackWakeMin].
+ * - Modo de horas fijas: siempre a [Store.fixedMorningMin] / [Store.fixedNightMin].
+ * - Mediodía (si te lavas 3 veces): [Store.fixedMiddayMin] en todos los modos.
+ * - En modo dinámico se suma el desplazamiento aprendido por [Learner].
  */
 object Planner {
     const val ACTION_REMINDER = "com.jonaykb.kbteeth.REMINDER"
@@ -68,51 +73,103 @@ object Planner {
     /** Hora de dormir recomendada para la próxima vez que te despiertes. */
     fun bedtimeFor(store: Store, wake: Long) = wake - store.sleepMinutes * MIN
 
+    /**
+     * Un ciclo de aviso.
+     * @param base primer aviso sin el desplazamiento aprendido.
+     * @param anchor identifica el ciclo (la alarma en modo alarma; la hora fijada si no).
+     * @param windowStart un lavado desde aquí cuenta para este ciclo.
+     */
+    data class Plan(val base: Long, val offset: Int, val anchor: Long, val windowStart: Long) {
+        val at get() = base + offset * MIN
+    }
+
+    /** Próxima vez que toca [minuteOfDay] (el día cambia a las 4:00), sin contar ciclos ya pasados. */
+    private fun nextOccurrence(store: Store, minuteOfDay: Int, now: Long): Long {
+        val zone = ZoneId.systemDefault()
+        val logicalToday = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(now - 4 * 60 * MIN), zone).toLocalDate()
+        val t = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
+        val span = (store.maxNags * store.nagIntervalMin + 30) * MIN
+        for (d in 0L..1L) {
+            var date = logicalToday.plusDays(d)
+            if (minuteOfDay < 4 * 60) date = date.plusDays(1)
+            val occ = ZonedDateTime.of(date, t, zone).toInstant().toEpochMilli()
+            if (occ + span > now) return occ
+        }
+        return ZonedDateTime.of(logicalToday.plusDays(2), t, zone).toInstant().toEpochMilli()
+    }
+
+    /** Ciclo que toca ahora para [kind], según el modo. */
+    fun planFor(store: Store, kind: Kind, wake: Long, now: Long): Plan {
+        val mode = store.mode
+        val offset = if (mode == Mode.DYNAMIC) store.offset(kind) else 0
+        return when {
+            kind == Kind.MIDDAY || mode == Mode.FIXED -> {
+                val minute = when (kind) {
+                    Kind.MORNING -> store.fixedMorningMin
+                    Kind.MIDDAY -> store.fixedMiddayMin
+                    Kind.NIGHT -> store.fixedNightMin
+                }
+                val occ = nextOccurrence(store, minute, now)
+                val window = when (kind) {
+                    Kind.MORNING -> occ - 4 * 60 * MIN
+                    Kind.MIDDAY -> occ - 2 * 60 * MIN
+                    Kind.NIGHT -> occ - 3 * 60 * MIN
+                }
+                Plan(occ, offset, occ, minOf(window, occ + (offset - 30) * MIN))
+            }
+            kind == Kind.MORNING -> Plan(
+                wake + store.morningDelayMin * MIN, offset, wake, wake - 30 * MIN,
+            )
+            else -> {
+                val base = bedtimeFor(store, wake) - store.nightLeadMin * MIN
+                Plan(base, offset, wake, minOf(base, base + offset * MIN) - 2 * 60 * MIN)
+            }
+        }
+    }
+
     /** Recalcula los recordatorios y los (re)programa. Se puede llamar las veces que haga falta. */
     @Synchronized
     fun replan(context: Context) {
         val store = Store(context)
         val now = System.currentTimeMillis()
         val wake = nextWake(context, store, now).time
+        val active = store.activeKinds()
 
-        // Mañana: si su alarma ya sonó, se mantiene (está pendiente o insistiendo).
-        var m = store.load(Kind.MORNING)
-        var morningRung = m.at != 0L && m.anchor <= now
-        // La alarma se movió a más tarde esa misma mañana y aún no te has lavado (p. ej. la
-        // hora falsa de Xiaomi ya pasó y ahora se ve la real): se vuelve a empezar desde la nueva.
-        if (morningRung && m.doneFor != m.anchor && m.doneFor != wake && wake > now && wake - m.anchor <= 3 * 60 * MIN) {
-            Notifier.cancel(context, Kind.MORNING)
-            morningRung = false
-            m = m.copy(at = 0L)
-        }
-        if (!morningRung && m.doneFor != wake) {
-            m = m.copy(
-                at = wake + store.morningDelayMin * MIN,
-                windowStart = wake - 30 * MIN,
-                anchor = wake,
-                nags = 0,
-            )
-        }
-        store.save(Kind.MORNING, m)
-
-        // Noche: si ya está insistiendo, se mantiene.
-        var n = store.load(Kind.NIGHT)
-        val nightNagging = n.at != 0L && n.nags > 0
-        if (!nightNagging) {
-            n = if (n.doneFor == wake) {
-                n.copy(at = 0L, nags = 0)
-            } else {
-                val nightAt = bedtimeFor(store, wake) - store.nightLeadMin * MIN
-                ReminderState(
-                    at = maxOf(nightAt, now + MIN / 2),
-                    windowStart = nightAt - 2 * 60 * MIN,
-                    anchor = wake,
-                    nags = 0,
-                    doneFor = n.doneFor,
-                )
+        Kind.entries.forEach { kind ->
+            var s = store.load(kind)
+            if (kind !in active) {
+                if (s.at != 0L) Notifier.cancel(context, kind)
+                store.save(kind, ReminderState(doneFor = s.doneFor))
+                return@forEach
             }
+            val plan = planFor(store, kind, wake, now)
+            // Ciclo en marcha (ya avisando, o ya pasó su alarma): se mantiene.
+            var locked = s.at != 0L && (s.nags > 0 || s.anchor <= now)
+            // La alarma se movió a más tarde esa misma mañana y aún no te has lavado (p. ej. la hora
+            // falsa de Xiaomi ya pasó y ahora se ve la real): se vuelve a empezar desde la nueva.
+            if (locked && kind == Kind.MORNING && store.mode != Mode.FIXED && s.doneFor != s.anchor &&
+                plan.anchor != s.anchor && plan.anchor > now && plan.anchor - s.anchor <= 3 * 60 * MIN
+            ) {
+                Notifier.cancel(context, kind)
+                locked = false
+            }
+            if (!locked) {
+                s = if (s.doneFor == plan.anchor) {
+                    s.copy(at = 0L, nags = 0)
+                } else {
+                    ReminderState(
+                        at = maxOf(plan.at, now + MIN / 2),
+                        windowStart = plan.windowStart,
+                        anchor = plan.anchor,
+                        nags = 0,
+                        doneFor = s.doneFor,
+                        base = plan.base,
+                        offset = plan.offset,
+                    )
+                }
+            }
+            store.save(kind, s)
         }
-        store.save(Kind.NIGHT, n)
 
         Kind.entries.forEach { schedule(context, it, store.load(it).at) }
         scheduleTick(context, now + TICK_EVERY)

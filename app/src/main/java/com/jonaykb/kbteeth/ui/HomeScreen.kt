@@ -25,7 +25,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.jonaykb.kbteeth.data.Kind
 import com.jonaykb.kbteeth.data.ReminderState
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
@@ -39,21 +38,21 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
     val store = Store(context)
     val now = System.currentTimeMillis()
     val brushes = store.brushes()
-    val stats = Stats(brushes)
+    val goal = store.dailyGoal
+    val active = store.activeKinds()
+    val stats = Stats(brushes, goal)
     val todays = stats.byDay[today()].orEmpty()
-    val morningDone = todays.firstOrNull { isMorning(it) }
-    val nightDone = todays.firstOrNull { !isMorning(it) }
+    val done = active.associateWith { k -> todays.firstOrNull { slotOf(it, goal) == k } }
     val wake = Planner.nextWake(context, store)
     val bedtime = Planner.bedtimeFor(store, wake.time)
-    val morning = store.load(Kind.MORNING)
-    val night = store.load(Kind.NIGHT)
     val missing = missingSetup(context, store)
     val cooldown = Reminders.cooldownUntil(store, now)
 
     val marks = buildList {
-        todays.forEach { add(DialMark(it, p.accent, filled = true)) }
-        listOf(morning to p.accent, night to p.night).forEach { (s, color) ->
-            if (s.at != 0L && s.at - now < 24 * 3_600_000L) add(DialMark(s.at, color, filled = false))
+        todays.forEach { add(DialMark(it, p.colorOf(slotOf(it, goal)), filled = true)) }
+        active.forEach { k ->
+            val s = store.load(k)
+            if (s.at != 0L && s.at - now < 24 * 3_600_000L) add(DialMark(s.at, p.colorOf(k), filled = false))
         }
     }
 
@@ -91,7 +90,7 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
                 Text(
                     buildAnnotatedString {
                         append(todays.size.toString())
-                        withStyle(SpanStyle(color = p.muted)) { append("/2") }
+                        withStyle(SpanStyle(color = p.muted)) { append("/$goal") }
                     },
                     style = MaterialTheme.typography.displayLarge,
                     color = p.ink,
@@ -109,14 +108,20 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, modifier: Modifier = Mo
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SlotCard("Mañana", Glyphs.Sun, p.accent, morningDone, morning, Modifier.weight(1f))
-            SlotCard("Noche", Glyphs.Moon, p.night, nightDone, night, Modifier.weight(1f))
+            active.forEach { k ->
+                SlotCard(
+                    k.label, Glyphs.of(k), p.colorOf(k), done[k], store.load(k), Modifier.weight(1f),
+                    compact = active.size > 2,
+                )
+            }
         }
 
         Panel {
             InfoRow(Glyphs.Alarm, if (wake.fromAlarm) "Alarma" else "Despertar (sin alarma)", shortWhen(wake.time))
             Hairline()
             InfoRow(Glyphs.Bed, "A dormir", shortWhen(bedtime))
+            Hairline()
+            InfoRow(Glyphs.Sliders, "Modo", store.mode.label)
             if (cooldown != null) {
                 Hairline()
                 InfoRow(Glyphs.Hourglass, "Etiqueta disponible", shortWhen(cooldown))
@@ -148,6 +153,7 @@ private fun SlotCard(
     done: Long?,
     reminder: ReminderState,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val p = Kb.colors
     val nagging = done == null && reminder.at != 0L && reminder.nags > 0
@@ -156,27 +162,33 @@ private fun SlotCard(
         nagging -> p.warn.copy(alpha = 0.12f)
         else -> p.surface
     }
-    Panel(modifier, color = bg, padding = 18.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphBadge(if (done != null) Glyphs.Check else glyph, if (nagging) p.warn else tint, size = 38.dp)
-            Spacer(Modifier.weight(1f))
+    Panel(modifier, color = bg, padding = if (compact) 14.dp else 18.dp) {
+        if (compact) {
+            GlyphBadge(if (done != null) Glyphs.Check else glyph, if (nagging) p.warn else tint, size = 34.dp)
             Eyebrow(title)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlyphBadge(if (done != null) Glyphs.Check else glyph, if (nagging) p.warn else tint, size = 38.dp)
+                Spacer(Modifier.weight(1f))
+                Eyebrow(title)
+            }
         }
         Column {
             Text(
                 when {
                     done != null -> formatTime(done)
-                    reminder.at != 0L -> shortWhen(reminder.at)
+                    reminder.at != 0L -> if (compact) formatTime(reminder.at) else shortWhen(reminder.at)
                     else -> "—"
                 },
-                style = MaterialTheme.typography.headlineSmall,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
                 color = p.ink,
             )
             Text(
                 when {
                     done != null -> "Hecho"
-                    nagging -> "Pendiente · ${reminder.nags} avisos"
-                    reminder.at != 0L -> "Próximo aviso"
+                    nagging -> if (compact) "${reminder.nags} avisos" else "Pendiente · ${reminder.nags} avisos"
+                    reminder.at != 0L -> if (compact) "Aviso" else "Próximo aviso"
                     else -> "Sin aviso"
                 },
                 style = MaterialTheme.typography.bodySmall,

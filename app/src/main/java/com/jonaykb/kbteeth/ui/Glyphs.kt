@@ -36,6 +36,18 @@ object Glyphs {
             "M12,2.5v2.2 M12,19.3v2.2 M2.5,12h2.2 M19.3,12h2.2 M5.3,5.3l1.6,1.6 M17.1,17.1l1.6,1.6 M5.3,18.7l1.6,-1.6 M17.1,6.9l1.6,-1.6",
         )
     }
+    val Plate by lazy {
+        glyph(
+            "plate",
+            "M20.5,13 A6.5,6.5 0 1,1 7.5,13 A6.5,6.5 0 1,1 20.5,13 Z M17,13 A3,3 0 1,1 11,13 A3,3 0 1,1 17,13 Z",
+            "M2.5,4v4 M4.5,4v4 M2.5,8a1,1 0 0,0 2,0 M3.5,9v11",
+        )
+    }
+    fun of(kind: com.jonaykb.kbteeth.data.Kind) = when (kind) {
+        com.jonaykb.kbteeth.data.Kind.MORNING -> Sun
+        com.jonaykb.kbteeth.data.Kind.MIDDAY -> Plate
+        com.jonaykb.kbteeth.data.Kind.NIGHT -> Moon
+    }
     val Moon by lazy { glyph("moon", "M20,14.5 A8,8 0 1,1 9.5,4 A6.5,6.5 0 0,0 20,14.5 Z") }
     val Alarm by lazy {
         glyph("alarm", "M19,13 A7,7 0 1,1 5,13 A7,7 0 1,1 19,13 Z", "M12,9.5V13l2.5,1.8 M4,5.8l3,-2.6 M20,5.8l-3,-2.6")
