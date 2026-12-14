@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KB Teeth: lávate los dientes, de verdad</title>
+  <meta name="description" content="App para Android que te avisa según tu alarma, insiste hasta que vas al baño y solo cuenta el lavado si acercas el móvil a una etiqueta NFC junto al lavabo.">
+  <meta name="theme-color" content="#F2EFE7">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Gráficos vectoriales de la app (los mismos trazos que ui/Glyphs.kt) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-tooth" viewBox="0 0 24 24"><path d="M7,6.5 C7,4 9.5,3.2 11,4 C11.6,4.3 12.4,4.3 13,4 C14.5,3.2 17,4 17,6.5 C17,9.5 15.8,11 15.5,13.5 C15.2,16 15,20.5 13.8,20.5 C12.8,20.5 12.7,16.2 12,15 C11.3,16.2 11.2,20.5 10.2,20.5 C9,20.5 8.8,16 8.5,13.5 C8.2,11 7,9.5 7,6.5 Z"/></symbol>
+    <symbol id="g-tag" viewBox="0 0 24 24"><path d="M9,7.5 A6,6 0 0,1 9,16.5 M12.5,5 A9.5,9.5 0 0,1 12.5,19 M16,3 A12,12 0 0,1 16,21"/><path class="fill" d="M7,12 A1.6,1.6 0 1,1 3.8,12 A1.6,1.6 0 1,1 7,12 Z"/></symbol>
+    <symbol id="g-bell" viewBox="0 0 24 24"><path d="M6,16.5V11a6,6 0 0,1 12,0v5.5l1.5,1.5h-15z M10,20.5a2,2 0 0,0 4,0"/></symbol>
+    <symbol id="g-alarm" viewBox="0 0 24 24"><path d="M19,13 A7,7 0 1,1 5,13 A7,7 0 1,1 19,13 Z"/><path d="M12,9.5V13l2.5,1.8 M4,5.8l3,-2.6 M20,5.8l-3,-2.6"/></symbol>
+    <symbol id="g-dial" viewBox="0 0 24 24"><path d="M21,12 A9,9 0 1,1 3,12 A9,9 0 1,1 21,12 Z"/><path d="M12,7v5l3,2"/></symbol>
+    <symbol id="g-sliders" viewBox="0 0 24 24"><path d="M4,7h9 M17,7h3 M4,17h3 M11,17h9"/><path d="M15,5v4 M9,15v4"/></symbol>
+    <symbol id="g-sun" viewBox="0 0 24 24"><path d="M16,12 A4,4 0 1,1 8,12 A4,4 0 1,1 16,12 Z"/><path d="M12,2.5v2.2 M12,19.3v2.2 M2.5,12h2.2 M19.3,12h2.2 M5.3,5.3l1.6,1.6 M17.1,17.1l1.6,1.6 M5.3,18.7l1.6,-1.6 M17.1,6.9l1.6,-1.6"/></symbol>
+    <symbol id="g-moon" viewBox="0 0 24 24"><path d="M20,14.5 A8,8 0 1,1 9.5,4 A6.5,6.5 0 0,0 20,14.5 Z"/></symbol>
+    <symbol id="g-plate" viewBox="0 0 24 24"><path d="M20.5,13 A6.5,6.5 0 1,1 7.5,13 A6.5,6.5 0 1,1 20.5,13 Z M17,13 A3,3 0 1,1 11,13 A3,3 0 1,1 17,13 Z"/><path d="M2.5,4v4 M4.5,4v4 M2.5,8a1,1 0 0,0 2,0 M3.5,9v11"/></symbol>
+    <symbol id="g-flame" viewBox="0 0 24 24"><path d="M12,21c-3.9,0 -6.5,-2.6 -6.5,-6.2c0,-3.6 3,-5.3 3.6,-9.3c2,1.2 3.4,3.4 3.4,5.5c0.9,-0.6 1.6,-1.7 1.8,-3c2,1.6 4.2,4 4.2,6.8c0,3.6 -2.6,6.2 -6.5,6.2z"/></symbol>
+    <symbol id="g-calendar" viewBox="0 0 24 24"><path d="M4.5,6.5h15v13h-15z M4.5,10.5h15 M8.5,4v4 M15.5,4v4"/></symbol>
+    <symbol id="g-timer" viewBox="0 0 24 24"><path d="M19,13.5 A7,7 0 1,1 5,13.5 A7,7 0 1,1 19,13.5 Z M12,13.5V10 M10,3h4 M12,3v3.5"/></symbol>
+    <symbol id="g-hourglass" viewBox="0 0 24 24"><path d="M7,3.5h10 M7,20.5h10 M8,3.5c0,5 8,5 8,8.5s-8,3.5 -8,8.5 M16,3.5c0,5 -8,5 -8,8.5s8,3.5 8,8.5"/></symbol>
+    <symbol id="g-contrast" viewBox="0 0 24 24"><path d="M21,12 A9,9 0 1,1 3,12 A9,9 0 1,1 21,12 Z"/><path class="fill" d="M12,3 A9,9 0 0,1 12,21 Z"/></symbol>
+    <symbol id="g-check" viewBox="0 0 24 24"><path d="M5,12.5l4.5,4.5L19,7.5"/></symbol>
+    <symbol id="g-cross" viewBox="0 0 24 24"><path d="M6.5,6.5l11,11 M17.5,6.5l-11,11"/></symbol>
+    <symbol id="g-arrow" viewBox="0 0 24 24"><path d="M5,12h13 M13,7l5,5l-5,5"/></symbol>
+    <symbol id="g-download" viewBox="0 0 24 24"><path d="M12,4v11 M7,10.5l5,5l5,-5 M5,19.5h14"/></symbol>
+    <symbol id="g-lock" viewBox="0 0 24 24"><path d="M6,10.5h12v9.5h-12z M8.5,10.5V8a3.5,3.5 0 0,1 7,0v2.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#inicio">
+    <span class="brand-mark"><svg class="g"><use href="#g-tooth"/></svg></span>
+    KB Teeth
+  </a>
+  <nav>
+    <a href="#como">Cómo funciona</a>
+    <a href="#avisos">Avisos</a>
+    <a href="#guia">Guía</a>
+    <a href="#widgets">Widgets</a>
+  </nav>
+  <a class="btn btn-ink btn-sm" href="https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk">
+    <svg class="g"><use href="#g-download"/></svg> Descargar
+  </a>
+</header>
+
+<main id="inicio">
+
+  <!-- ============ PORTADA ============ -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">App para Android</p>
+      <h1>Lávate los dientes.<br><span class="soft">Dos veces.</span><br>Todos los días.</h1>
+      <p class="lead">
+        KB Teeth te avisa cuando de verdad te toca, no te deja en paz hasta que vas al baño
+        y solo cuenta el lavado si acercas el móvil a una etiqueta pegada junto al lavabo.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-accent" href="https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk">
+          <svg class="g"><use href="#g-download"/></svg> Descargar el APK
+        </a>
+        <a class="btn btn-ghost" href="#como">Ver cómo funciona <svg class="g"><use href="#g-arrow"/></svg></a>
+      </div>
+      <ul class="facts">
+        <li>Gratis</li><li>Sin cuentas</li><li>Sin internet</li><li>Android 8 o superior</li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <figure class="phone phone-back light"><img src="img/timer_light.webp" alt=""><span class="sb">16:36</span></figure>
+      <figure class="phone phone-front dark"><img src="img/home_dark.webp" alt=""><span class="sb">16:36</span></figure>
+      <div class="tag-chip">
+        <span class="tag-rings"><svg class="g"><use href="#g-tag"/></svg></span>
+        <span><strong>Etiqueta leída</strong><small>Empieza la guía de 2 minutos</small></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EL PROBLEMA ============ -->
+  <section class="problem">
+    <div class="problem-row">
+      <p class="pain">Te levantas a las 6 un día y a las 9 al siguiente.</p>
+      <p class="fix"><svg class="g"><use href="#g-alarm"/></svg> Los avisos salen de tu alarma, o aprenden a qué hora sí te lavas.</p>
+    </div>
+    <div class="problem-row">
+      <p class="pain">Una notificación se quita desde la cama.</p>
+      <p class="fix"><svg class="g"><use href="#g-tag"/></svg> Esta no: sin botón de "hecho". Solo cuenta si vas al baño.</p>
+    </div>
+    <div class="problem-row">
+      <p class="pain">Y un mal día rompe la racha de un mes.</p>
+      <p class="fix"><svg class="g"><use href="#g-flame"/></svg> Un comodín por semana salva el día suelto.</p>
+    </div>
+  </section>
+
+  <!-- ============ CÓMO FUNCIONA ============ -->
+  <section class="section" id="como">
+    <header class="section-head">
+      <p class="eyebrow">Cómo funciona</p>
+      <h2>Tres pasos. Ninguno se puede saltar.</h2>
+    </header>
+    <ol class="steps">
+      <li>
+        <span class="step-n">01</span>
+        <span class="badge b-night"><svg class="g"><use href="#g-bell"/></svg></span>
+        <h3>Te avisa a tu hora</h3>
+        <p>Por la mañana, un rato después de tu alarma. Por la noche, antes de la hora a la que deberías acostarte.
+          Si no haces caso, repite cada 15 minutos.</p>
+      </li>
+      <li>
+        <span class="step-n">02</span>
+        <span class="badge b-accent"><svg class="g"><use href="#g-tag"/></svg></span>
+        <h3>Vas al baño</h3>
+        <p>Acercas el móvil a la pegatina NFC del lavabo. Es la única forma de registrar el lavado:
+          los avisos se apagan solos.</p>
+      </li>
+      <li>
+        <span class="step-n">03</span>
+        <span class="badge b-noon"><svg class="g"><use href="#g-timer"/></svg></span>
+        <h3>Te guía dos minutos</h3>
+        <p>Una boca en 3D te enseña qué zona cepillar y cómo, en 13 pasos. El lavado cuenta al terminar.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============ NFC ============ -->
+  <section class="split" id="nfc">
+    <div class="split-copy">
+      <p class="eyebrow">La etiqueta del baño</p>
+      <h2>No hay trampa posible desde la cama.</h2>
+      <p class="lead-sm">
+        La app escribe un código secreto en una pegatina NFC normal. Solo esa pegatina registra lavados,
+        y solo si estás delante del lavabo con el móvil en la mano.
+      </p>
+      <ul class="ticks">
+        <li><svg class="g"><use href="#g-check"/></svg> Vale cualquier pegatina NTAG213 o NTAG215. Un paquete de diez cuesta unos pocos euros.</li>
+        <li><svg class="g"><use href="#g-check"/></svg> Una etiqueta que no es la tuya, o que has invalidado, no cuenta.</li>
+        <li><svg class="g"><use href="#g-check"/></svg> Tres horas de espera entre registros: pasar el móvil dos veces seguidas no vale por dos.</li>
+        <li><svg class="g"><use href="#g-check"/></svg> Mantener el móvil encima cuenta como una sola lectura.</li>
+        <li><svg class="g"><use href="#g-check"/></svg> Si pierdes la etiqueta, hay un registro de emergencia… escribiendo "LO PROMETO".</li>
+      </ul>
+    </div>
+    <div class="split-art">
+      <figure class="phone light"><img src="img/success_light.webp" alt="Pantalla de lavado registrado a las 22:41 con el día completo y una racha de 24 días"><span class="sb">22:41</span></figure>
+    </div>
+  </section>
+
+  <!-- ============ AVISOS ============ -->
+  <section class="section" id="avisos">
+    <header class="section-head">
+      <p class="eyebrow">Avisos</p>
+      <h2>Para horarios que cambian cada día.</h2>
+      <p class="lead-sm">Elige cómo calcula la hora de cada aviso. Puedes cambiar de modo cuando quieras.</p>
+    </header>
+
+    <div class="modes">
+      <article class="mode">
+        <span class="badge b-ink"><svg class="g"><use href="#g-dial"/></svg></span>
+        <h3>Horas fijas</h3>
+        <p>Siempre a la misma hora. Para quien tiene una rutina regular.</p>
+      </article>
+      <article class="mode">
+        <span class="badge b-ink"><svg class="g"><use href="#g-alarm"/></svg></span>
+        <h3>Según tu alarma</h3>
+        <p>Lee la próxima alarma del móvil. Mañana: 20 minutos después de que suene. Noche: calcula tu hora de dormir
+          (alarma menos 8 horas) y avisa media hora antes.</p>
+      </article>
+      <article class="mode mode-featured">
+        <span class="pill">Para horarios cambiantes</span>
+        <span class="badge b-accent"><svg class="g"><use href="#g-sliders"/></svg></span>
+        <h3>Dinámico</h3>
+        <p>Empieza como el de la alarma. Cada vez que un aviso se queda sin respuesta, lo mueve hacia
+          las horas en las que sí te has lavado. Mientras aciertes, no lo toca.</p>
+      </article>
+    </div>
+
+    <div class="learn">
+      <div class="learn-copy">
+        <h3>Así aprende el modo dinámico</h3>
+        <p>
+          Una semana de noches. El lunes el aviso de las 22:15 se quedó sin respuesta, así que el martes
+          avisa a las 22:00. Esa semana te lavaste antes de las 22:15, y el aviso se queda donde funciona.
+        </p>
+        <p class="legend">
+          <span><i class="dot hollow"></i> aviso</span>
+          <span><i class="dot fill"></i> lavado</span>
+          <span><i class="dot miss"></i> sin hacer caso</span>
+        </p>
+      </div>
+      <div class="timeline" role="img" aria-label="Gráfico de una semana: el aviso pasa de las 22:15 a las 22:00 tras un fallo">
+        <div class="tl-axis"><span>21:30</span><span>22:00</span><span>22:30</span><span>23:00</span></div>
+        <div class="tl-row"><b>Lun</b><div class="tl-track"><i class="dot miss" style="--t:45"></i><i class="span" style="--a:45;--b:150"></i></div></div>
+        <div class="tl-row"><b>Mar</b><div class="tl-track"><i class="dot hollow" style="--t:30"></i><i class="dot fill" style="--t:41"></i></div></div>
+        <div class="tl-row"><b>Mié</b><div class="tl-track"><i class="dot fill" style="--t:22"></i><i class="dot hollow" style="--t:30"></i></div></div>
+        <div class="tl-row"><b>Jue</b><div class="tl-track"><i class="dot hollow" style="--t:30"></i><i class="dot fill" style="--t:36"></i></div></div>
+        <div class="tl-row"><b>Vie</b><div class="tl-track"><i class="dot hollow" style="--t:30"></i><i class="dot fill" style="--t:43"></i></div></div>
+      </div>
+    </div>
+
+    <div class="nag">
+      <div class="nag-copy">
+        <h3>Y si no haces caso, insiste.</h3>
+        <p>La notificación no se puede deslizar y no tiene botón de "hecho". Se repite cada 15 minutos
+          hasta 8 veces, o hasta que acerques el móvil a la etiqueta. Todo se puede ajustar.</p>
+        <p class="note">Probada con el reloj de Xiaomi (HyperOS/MIUI), que anuncia la alarma una hora antes de la real: la app lo corrige sola.</p>
+      </div>
+      <div class="notifs" aria-hidden="true">
+        <div class="notif"><span class="n-icon"><svg class="g"><use href="#g-tooth"/></svg></span><div><p class="n-meta">KB Teeth · 22:15</p><p class="n-title">Prepárate para dormir</p><p class="n-text">Lávate los dientes y a la cama sobre las 23:00.</p></div></div>
+        <div class="notif"><span class="n-icon"><svg class="g"><use href="#g-tooth"/></svg></span><div><p class="n-meta">KB Teeth · 22:30</p><p class="n-title">Aún no te has lavado los dientes</p><p class="n-text">Aviso 2. Ve al baño y acerca el móvil a la etiqueta.</p></div></div>
+        <div class="notif"><span class="n-icon"><svg class="g"><use href="#g-tooth"/></svg></span><div><p class="n-meta">KB Teeth · 22:45</p><p class="n-title">Aún no te has lavado los dientes</p><p class="n-text">Aviso 3. Ve al baño y acerca el móvil a la etiqueta.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GUÍA 3D ============ -->
+  <section class="band" id="guia">
+    <div class="band-inner">
+      <header class="section-head">
+        <p class="eyebrow on-dark">Guía de cepillado</p>
+        <h2>Dos minutos, zona por zona, en 3D.</h2>
+        <p class="lead-sm">
+          Al leer la etiqueta empieza una cuenta atrás con una boca animada: la cámara gira hacia la zona
+          que toca y el cepillo hace el movimiento recomendado. Basada en las pautas de la ADA, el NHS y la
+          técnica de Bass modificada.
+        </p>
+      </header>
+      <div class="guide">
+        <figure class="phone dark"><img src="img/timer_dark.webp" alt="Guía de cepillado: paso 2 de 13, cara de fuera, arriba a la izquierda"><span class="sb">22:16</span></figure>
+        <div class="guide-info">
+          <div class="phases" aria-label="Reparto de los 120 segundos">
+            <div class="phase" style="--s:52"><span>Fuera</span><small>4 × 13 s</small></div>
+            <div class="phase p2" style="--s:24"><span>Masticar</span><small>4 × 6 s</small></div>
+            <div class="phase p3" style="--s:32"><span>Dentro</span><small>4 × 8 s</small></div>
+            <div class="phase p4" style="--s:12"><span>Lengua</span><small>12 s</small></div>
+          </div>
+          <ul class="guide-points">
+            <li><strong>Primero por fuera, luego masticar, luego por dentro.</strong> Las cuatro zonas de la boca en cada cara, y al final la lengua.</li>
+            <li><strong>Lo notas sin mirar.</strong> Dos toques de vibración al cambiar de zona; dos cortos y uno largo al cambiar de cara.</li>
+            <li><strong>Los dientes se van limpiando.</strong> En la animación pasan de amarillentos a limpios mientras cepillas.</li>
+            <li><strong>Al terminar, un consejo:</strong> escupe la pasta y no te enjuagues con agua, así el flúor sigue actuando.</li>
+          </ul>
+        </div>
+        <figure class="phone light guide-second"><img src="img/timer_light.webp" alt="Guía de cepillado: superficie de masticar"><span class="sb">22:17</span></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOY E HISTORIAL ============ -->
+  <section class="split split-rev" id="historial">
+    <div class="split-art duo">
+      <figure class="phone light"><img src="img/home_light.webp" alt="Pantalla Hoy: esfera de 24 horas con 1 de 2 lavados, 23 días seguidos"><span class="sb">16:36</span></figure>
+      <figure class="phone dark offset"><img src="img/history_dark.webp" alt="Historial con racha de 23 días y calendario de cinco semanas"><span class="sb">16:36</span></figure>
+    </div>
+    <div class="split-copy">
+      <p class="eyebrow">Tu día y tu historial</p>
+      <h2>Todo tu día en una esfera.</h2>
+      <p class="lead-sm">
+        La pantalla Hoy dibuja las 24 horas: la franja de sueño, los lavados hechos, los próximos avisos
+        y la hora actual. Debajo, cada momento del día con su estado.
+      </p>
+      <ul class="ticks">
+        <li><svg class="g"><use href="#g-flame"/></svg> Racha de días completos y tu mejor racha.</li>
+        <li><svg class="g"><use href="#g-calendar"/></svg> Calendario de cinco semanas, coloreado por lavados.</li>
+        <li><svg class="g"><use href="#g-check"/></svg> Comodín semanal: un día fallado cada 7 no rompe la racha. No suma, pero tampoco la corta.</li>
+        <li><svg class="g"><use href="#g-dial"/></svg> Tus horas habituales de mañana y de noche.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ WIDGETS ============ -->
+  <section class="section" id="widgets">
+    <header class="section-head">
+      <p class="eyebrow">Widgets</p>
+      <h2>Cinco formatos para la pantalla de inicio.</h2>
+      <p class="lead-sm">Pequeño, mediano, grande, barra horizontal y columna vertical. Siguen el tema de la app.</p>
+    </header>
+    <div class="homescreen">
+      <img class="w w-large" src="img/w_large_light.webp" alt="Widget grande: lavados de hoy, racha y últimos 7 días">
+      <img class="w w-tower" src="img/w_tower_dark.webp" alt="Widget columna vertical">
+      <img class="w w-small" src="img/w_small_dark.webp" alt="Widget pequeño">
+      <img class="w w-medium" src="img/w_medium_dark.webp" alt="Widget mediano">
+      <img class="w w-bar" src="img/w_bar_light.webp" alt="Widget barra horizontal">
+    </div>
+  </section>
+
+  <!-- ============ MÁS ============ -->
+  <section class="section" id="mas">
+    <header class="section-head">
+      <p class="eyebrow">Y además</p>
+      <h2>Pensada hasta el último detalle.</h2>
+    </header>
+    <div class="grid">
+      <article class="card card-tall">
+        <figure class="phone light small"><img src="img/setup_mode.webp" alt="Asistente inicial: elegir cuándo te aviso"><span class="sb">16:36</span></figure>
+        <div>
+          <h3>Lista en dos minutos</h3>
+          <p>Un asistente al abrirla por primera vez: cuántas veces al día, el modo de aviso, tus horarios, permisos y la etiqueta.</p>
+        </div>
+      </article>
+      <article class="card">
+        <span class="badge-row">
+          <span class="badge b-accent"><svg class="g"><use href="#g-sun"/></svg></span>
+          <span class="badge b-noon"><svg class="g"><use href="#g-plate"/></svg></span>
+          <span class="badge b-night"><svg class="g"><use href="#g-moon"/></svg></span>
+        </span>
+        <h3>Una, dos o tres veces</h3>
+        <p>Solo por la noche, mañana y noche, o también después de comer.</p>
+      </article>
+      <article class="card">
+        <span class="badge b-noon"><svg class="g"><use href="#g-tooth"/></svg></span>
+        <h3>Cambio de cepillo</h3>
+        <p>Cada 90 días te recuerda cambiarlo, como recomiendan los dentistas. Con botón de "ya lo he cambiado" o "mañana".</p>
+      </article>
+      <article class="card">
+        <span class="badge b-ink"><svg class="g"><use href="#g-contrast"/></svg></span>
+        <h3>Claro y oscuro</h3>
+        <p>Paleta propia, tipografía propia y gráficos dibujados a mano. Sigue el tema del sistema o el que elijas.</p>
+      </article>
+      <article class="card card-dark">
+        <span class="badge b-accent"><svg class="g"><use href="#g-lock"/></svg></span>
+        <h3>Tus datos no salen del móvil</h3>
+        <p>La app no pide permiso de internet: no tiene cuentas, ni anuncios, ni servidores. Todo se guarda en tu teléfono.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ QUÉ NECESITAS ============ -->
+  <section class="section needs" id="empezar">
+    <header class="section-head">
+      <p class="eyebrow">Qué necesitas</p>
+      <h2>Un Android con NFC y una pegatina.</h2>
+    </header>
+    <div class="needs-grid">
+      <ol class="install">
+        <li><span>1</span><div><h3>Descarga el APK</h3><p>Desde el botón de abajo. Android te pedirá permitir apps de origen desconocido.</p></div></li>
+        <li><span>2</span><div><h3>Sigue el asistente</h3><p>Elige cuántas veces al día, el modo de aviso y da los permisos.</p></div></li>
+        <li><span>3</span><div><h3>Escribe la pegatina</h3><p>Acércala al móvil desde la app y pégala junto al lavabo. Esta noche empieza tu racha.</p></div></li>
+      </ol>
+      <dl class="specs">
+        <div><dt>Sistema</dt><dd>Android 8.0 o superior</dd></div>
+        <div><dt>Hardware</dt><dd>NFC (casi todos los Android lo tienen)</dd></div>
+        <div><dt>Etiqueta</dt><dd>Pegatina NFC NTAG213 o NTAG215</dd></div>
+        <div><dt>Precio</dt><dd>Gratis, sin anuncios</dd></div>
+        <div><dt>Conexión</dt><dd>No necesita internet</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ CIERRE ============ -->
+  <section class="final">
+    <h2>Empieza esta noche.</h2>
+    <p>Dos minutos, dos veces al día. La app se encarga de acordarse.</p>
+    <a class="btn btn-accent btn-lg" href="https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk">
+      <svg class="g"><use href="#g-download"/></svg> Descargar KB Teeth
+    </a>
+    <p class="final-sub"><a href="https://github.com/JonayKB/kb_teeth_app">Ver el código en GitHub</a></p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="brand"><span class="brand-mark"><svg class="g"><use href="#g-tooth"/></svg></span> KB Teeth</span>
+  <span>Tipografías Space Grotesk y Manrope (SIL Open Font License).</span>
+</footer>
+
+<script>
+  // Aparición suave al hacer scroll. Sin JavaScript, todo se ve igual (solo sin animación).
+  (function () {
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var els = document.querySelectorAll('.section-head, .steps li, .mode, .learn, .nag, .split-copy, .split-art, .guide, .homescreen, .card, .install li, .specs, .final, .problem-row');
+    document.documentElement.classList.add('reveal-on');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (el) { el.classList.add('rv'); io.observe(el); });
+  })();
+</script>
+</body>
+</html>
