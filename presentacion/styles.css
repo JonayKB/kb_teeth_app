@@ -100,11 +100,7 @@ symbol .fill { fill: currentColor; stroke: none; }
   border-bottom: 1px solid transparent;
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 19px; text-decoration: none; }
-.brand-mark {
-  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
-  background: var(--ink); color: var(--accent-soft);
-}
-.brand-mark .g { width: 20px; height: 20px; }
+.brand-logo { display: block; width: 34px; height: 34px; }
 .top nav { display: flex; gap: 24px; margin-left: auto; }
 .top nav a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 15px; }
 .top nav a:hover { color: var(--ink); }
@@ -380,8 +376,7 @@ main { overflow-x: clip; }
   border-top: 1px solid var(--line);
 }
 .foot .brand { font-size: 15px; }
-.foot .brand-mark { width: 26px; height: 26px; border-radius: 8px; }
-.foot .brand-mark .g { width: 15px; height: 15px; }
+.foot .brand-logo { width: 26px; height: 26px; }
 
 /* ---------- Aparición al hacer scroll ---------- */
 .reveal-on .rv { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
