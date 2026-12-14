@@ -15,10 +15,16 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
 
 ## Cómo funciona
 
-- **Avisos según tu alarma**: lee la próxima alarma del móvil.
-  - Mañana: te avisa 20 min después de que suene.
-  - Noche: calcula tu hora de dormir (alarma − 8 h) y te avisa 30 min antes.
-  - Si no hay alarma, usa una hora de despertar por defecto.
+- **Configuración inicial**: al abrir la app por primera vez, un asistente pregunta cuántas veces al día,
+  el modo de aviso, los horarios, cuánto insistir, el temporizador, el tema, los permisos y la etiqueta.
+- **1, 2 o 3 lavados al día**: solo noche; mañana y noche; o mañana, después de comer y noche.
+- **Tres modos de aviso**:
+  - *Horas fijas*: siempre a la misma hora.
+  - *Según tu alarma*: lee la próxima alarma del móvil. Mañana: 20 min después de que suene. Noche: calcula
+    tu hora de dormir (alarma − 8 h) y avisa 30 min antes. Si no hay alarma, usa una hora de despertar por defecto.
+  - *Dinámico*: empieza como el de la alarma. Cada aviso que se queda sin hacer caso se mueve hacia las
+    horas en las que sí te has lavado los últimos días (si no hay datos, 15 min antes). Mientras aciertes, no se toca.
+  - El aviso de después de comer va a una hora fija en todos los modos.
 - **Insiste**: si no te lavas los dientes, repite el aviso cada 15 min (hasta 8 veces).
 - **Solo cuenta con NFC**: el lavado se registra acercando el móvil a una etiqueta NFC pegada en el baño.
   La notificación no tiene botón de "hecho", así que no se puede hacer trampa desde la cama.
@@ -35,11 +41,11 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
 - **Widgets** en cinco formatos con el mismo diseño que la app:
-  - Pequeño (2×2): anillo de mañana y noche, estado del día y próximo aviso.
+  - Pequeño (2×2): anillo con un tramo por lavado del día, estado del día y próximo aviso.
   - Mediano (4×1): además, la hora de cada lavado y la racha.
   - Grande (4×2): además, los últimos 7 días.
   - Barra horizontal (4×1): anillo, estado, próximo aviso y racha en una sola fila.
-  - Columna vertical (1×4): anillo, hora de la mañana y de la noche, próximo aviso y racha.
+  - Columna vertical (1×4): anillo, hora de cada lavado del día, próximo aviso y racha.
 - **Tema claro y oscuro** (o el del sistema).
 
 Todo se puede ajustar en *Ajustes*.
