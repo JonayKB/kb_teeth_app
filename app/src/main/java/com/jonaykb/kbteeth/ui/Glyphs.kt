@@ -88,6 +88,7 @@ object Glyphs {
     }
     val Minus by lazy { glyph("minus", "M6,12h12") }
     val Plus by lazy { glyph("plus", "M12,6v12 M6,12h12") }
+    val Download by lazy { glyph("download", "M12,4v11 M7.5,10.5l4.5,4.5l4.5,-4.5 M5,19.5h14") }
     val Arrow by lazy { glyph("arrow", "M5,12h13 M13,7l5,5l-5,5") }
     val Tooth by lazy {
         glyph(

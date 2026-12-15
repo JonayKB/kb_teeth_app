@@ -14,6 +14,9 @@ android {
         targetSdk = 35
         versionCode = 13
         versionName = "0.9.1"
+        // Número de build de GitHub Actions (-PbuildNumber); 0 en compilaciones locales.
+        // El actualizador lo compara con el de la última release.
+        buildConfigField("int", "BUILD_NUMBER", (findProperty("buildNumber") ?: "0").toString())
     }
 
     signingConfigs {
@@ -42,6 +45,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

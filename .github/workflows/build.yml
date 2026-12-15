@@ -21,7 +21,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }}
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk kb-teeth.apk
       - uses: actions/upload-artifact@v4
@@ -40,4 +40,6 @@ jobs:
           name: KB Teeth ${{ steps.version.outputs.name }} (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           make_latest: 'true'
+          # La app enseña este texto en la tarjeta de "Versión nueva".
+          body: ${{ github.event.head_commit.message }}
           files: kb-teeth.apk

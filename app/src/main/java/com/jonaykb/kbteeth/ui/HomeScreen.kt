@@ -80,6 +80,9 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, onChanged: () -> Unit =
             }
         }
 
+        val update = com.jonaykb.kbteeth.update.Updater.state
+        AnimatedVisibility(update.worthShowing()) { UpdateBanner(update) }
+
         AnimatedVisibility(BrushChange.isDue(store, now)) {
             Panel(color = p.noon.copy(alpha = 0.14f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
