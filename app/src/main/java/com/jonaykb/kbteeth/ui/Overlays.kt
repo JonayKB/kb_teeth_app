@@ -61,6 +61,8 @@ sealed interface Overlay {
     data class Cooldown(val last: Long, val until: Long) : Overlay
     data class Invalid(val title: String, val message: String) : Overlay
     data class Timer(val startedAt: Long) : Overlay
+    /** Hito de racha alcanzado (se enseña al cerrar el lavado correcto). */
+    data class Milestone(val days: Int) : Overlay
 }
 
 
@@ -96,6 +98,7 @@ fun OverlayHost(
                 )
                 is Overlay.Invalid -> MessageView(Glyphs.Cross, p.warn, current.title, current.message, onDismiss)
                 is Overlay.Timer -> BrushGuideView(current.startedAt, onTimerDone, onTimerCancel, onZoneChange)
+                is Overlay.Milestone -> MilestoneView(current.days, onDismiss)
             }
         }
     }
