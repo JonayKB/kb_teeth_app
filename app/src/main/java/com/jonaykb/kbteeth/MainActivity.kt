@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
         refresh()
         if (write.value.writing) enableWriter() else enableReader()
         askNextPermission()
+        com.jonaykb.kbteeth.update.Updater.onResume(this)
     }
 
     override fun onPause() {

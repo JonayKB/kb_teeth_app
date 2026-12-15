@@ -134,6 +134,7 @@ fun SettingsScreen(
             HabitsEditor(store, onChanged)
         }
         RegisterSection(store, onChanged)
+        UpdateSection(com.jonaykb.kbteeth.update.Updater.state)
         EmergencySection(onChanged)
         GhostButton("Repetir la configuración inicial", onRestartSetup, Modifier.fillMaxWidth())
         Text(
