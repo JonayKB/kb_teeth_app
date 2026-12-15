@@ -58,8 +58,12 @@ fun isXiaomi(): Boolean =
 
 /** Todo lo que guarda la app, en SharedPreferences. */
 class Store(context: Context) {
-    private val p: SharedPreferences =
-        context.applicationContext.getSharedPreferences("kbteeth", Context.MODE_PRIVATE)
+    companion object {
+        fun prefs(context: Context): SharedPreferences =
+            context.applicationContext.getSharedPreferences("kbteeth", Context.MODE_PRIVATE)
+    }
+
+    private val p: SharedPreferences = prefs(context)
 
     // --- Rutina ---
     /** Cuántas veces al día: 1, 2 o 3. */
@@ -95,6 +99,17 @@ class Store(context: Context) {
     var brushNotifiedAt: Long
         get() = p.getLong("brushNotifiedAt", 0L)
         set(v) { p.edit().putLong("brushNotifiedAt", v).commit() }
+
+    // --- Logros y resumen semanal ---
+    /** Mayor hito de racha ya celebrado (ver ui/Milestones.kt). */
+    var milestoneShown by int("milestoneShown", 0)
+    var weeklyEnabled: Boolean
+        get() = p.getBoolean("weeklyEnabled", true)
+        set(v) { p.edit().putBoolean("weeklyEnabled", v).commit() }
+    /** Lunes (día de época) de la última semana resumida. */
+    var weeklyNotifiedFor: Long
+        get() = p.getLong("weeklyNotifiedFor", 0L)
+        set(v) { p.edit().putLong("weeklyNotifiedFor", v).commit() }
 
     /** Versión del asistente inicial ya completada (0 = nunca). */
     var setupVersion by int("setupVersion", 0)
