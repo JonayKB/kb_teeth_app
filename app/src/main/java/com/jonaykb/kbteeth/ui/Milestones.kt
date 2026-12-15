@@ -84,15 +84,15 @@ internal fun MilestoneView(days: Int, onDismiss: () -> Unit) {
     LaunchedEffect(days) {
         launch { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
         launch { spin.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
-        burst.animateTo(1f, tween(2200, easing = LinearEasing))
+        burst.animateTo(1f, tween(3000, easing = LinearEasing))
     }
     val colors = listOf(p.accent, p.noon, p.night, p.warn)
     val pieces = remember {
         val r = Random(days)
-        List(48) {
+        List(90) {
             Confetti(
                 angle = r.nextFloat() * 2f * PI.toFloat(),
-                speed = 0.35f + r.nextFloat() * 0.65f,
+                speed = 0.3f + r.nextFloat() * 0.9f,
                 spin = (r.nextFloat() - 0.5f) * 900f,
                 color = it % 4,
                 long = r.nextBoolean(),
@@ -105,7 +105,7 @@ internal fun MilestoneView(days: Int, onDismiss: () -> Unit) {
             val t = burst.value
             if (t >= 1f) return@Canvas
             val c = Offset(size.width / 2f, size.height * 0.36f)
-            val reach = size.minDimension * 0.75f
+            val reach = size.minDimension * 1.1f
             pieces.forEach { k ->
                 // Sale disparado y luego cae: posición = velocidad * t + gravedad * t².
                 val d = reach * k.speed * (1f - (1f - t) * (1f - t))
@@ -184,7 +184,7 @@ internal fun MilestonesPanel(streak: Int, best: Int) {
                         ) {
                             Text("$m", style = MaterialTheme.typography.titleLarge, color = if (got) p.onAccent else p.muted)
                         }
-                        Text("días", style = MaterialTheme.typography.labelSmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
+                        Text("días", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }

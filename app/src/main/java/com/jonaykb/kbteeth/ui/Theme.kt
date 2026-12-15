@@ -83,23 +83,23 @@ private class SkyKey(val minute: Int, bg: Long, sky: Long) {
 }
 
 private val LightSky = listOf(
-    SkyKey(0, 0xFFE0DEE6, 0xFFC9CDE3),          // noche
-    SkyKey(5 * 60 + 30, 0xFFE2DFE5, 0xFFD0D2E4), // antes del amanecer
-    SkyKey(7 * 60 + 30, 0xFFF3EDE2, 0xFFF7E1CB), // amanecer, cálido
-    SkyKey(12 * 60, 0xFFF2EFE7, 0xFFE3F1E8),     // mediodía, fresco con algo de menta
-    SkyKey(17 * 60 + 30, 0xFFF2EEE5, 0xFFEFE9DC),
-    SkyKey(20 * 60, 0xFFEDE2D4, 0xFFF0CFB6),     // atardecer, ámbar
-    SkyKey(22 * 60, 0xFFE3E0E6, 0xFFCDD0E3),     // anochece
+    SkyKey(0, 0xFFE0DEE6, 0xFFB7BEE0),           // noche, azulado
+    SkyKey(5 * 60 + 30, 0xFFE2DFE5, 0xFFC2C5E3), // antes del amanecer
+    SkyKey(7 * 60 + 30, 0xFFF3EDE2, 0xFFF8D5B4), // amanecer, cálido
+    SkyKey(12 * 60, 0xFFF2EFE7, 0xFFCFEADB),     // mediodía, fresco con algo de menta
+    SkyKey(17 * 60 + 30, 0xFFF2EEE5, 0xFFEEE0CB),
+    SkyKey(20 * 60, 0xFFEDE2D4, 0xFFF3BD99),     // atardecer, ámbar
+    SkyKey(22 * 60, 0xFFE3E0E6, 0xFFBEC3E2),     // anochece
 )
 
 private val DarkSky = listOf(
-    SkyKey(0, 0xFF08090D, 0xFF0B1022),
-    SkyKey(5 * 60 + 30, 0xFF0A0B10, 0xFF121629),
-    SkyKey(7 * 60 + 30, 0xFF0F1114, 0xFF201B17),
-    SkyKey(12 * 60, 0xFF111519, 0xFF13221D),
-    SkyKey(17 * 60 + 30, 0xFF101317, 0xFF181B1F),
-    SkyKey(20 * 60, 0xFF100F12, 0xFF26191B),
-    SkyKey(22 * 60, 0xFF0A0B0F, 0xFF0E1224),
+    SkyKey(0, 0xFF06070A, 0xFF111A36),
+    SkyKey(5 * 60 + 30, 0xFF08090D, 0xFF1B2040),
+    SkyKey(7 * 60 + 30, 0xFF111316, 0xFF3D2B21),
+    SkyKey(12 * 60, 0xFF16191D, 0xFF1B3B31),
+    SkyKey(17 * 60 + 30, 0xFF14171B, 0xFF2B2B36),
+    SkyKey(20 * 60, 0xFF120F12, 0xFF46242A),
+    SkyKey(22 * 60, 0xFF0A0B0F, 0xFF161C3A),
 )
 
 /** La paleta con el fondo del momento del día ([minute] desde las 00:00). */
@@ -118,7 +118,7 @@ fun Palette.atTime(minute: Int): Palette {
 
 /** Fondo de pantalla: el cielo arriba que se funde con el fondo hacia la mitad. */
 fun Modifier.skyBackground(p: Palette) =
-    background(Brush.verticalGradient(0f to p.sky, 0.55f to p.bg))
+    background(Brush.verticalGradient(0f to p.sky, 0.7f to p.bg))
 
 /** Color de cada momento del día. */
 fun Palette.colorOf(kind: com.jonaykb.kbteeth.data.Kind): Color = when (kind) {
