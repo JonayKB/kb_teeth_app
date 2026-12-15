@@ -19,6 +19,8 @@ import com.jonaykb.kbteeth.MainActivity
 import com.jonaykb.kbteeth.R
 import com.jonaykb.kbteeth.data.Kind
 import com.jonaykb.kbteeth.data.Store
+import com.jonaykb.kbteeth.reminders.BrushChange
+import com.jonaykb.kbteeth.update.Updater
 import com.jonaykb.kbteeth.ui.DarkPalette
 import com.jonaykb.kbteeth.ui.LightPalette
 import com.jonaykb.kbteeth.ui.Palette
@@ -115,6 +117,13 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         else -> "Faltan ${missing.size}"
     }
 
+    // Avisos que pasan por delante del próximo recordatorio: cepillo gastado y versión nueva.
+    val notice: Pair<String, Int>? = when {
+        BrushChange.isDue(store) -> "Toca cambiar el cepillo" to p.noon.toArgb()
+        Updater.pending(store) -> "Versión nueva: ${store.updateName}" to p.accent.toArgb()
+        else -> null
+    }
+
     return RemoteViews(context.packageName, layout).apply {
         setInt(
             R.id.widget_root, "setBackgroundResource",
@@ -140,15 +149,24 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
                 setViewVisibility(labelId, visible)
                 slot(id, labelId, done[k]?.let { formatTime(it) }, p.colorOf(k).toArgb())
             }
-            slot(R.id.widget_alert, R.id.widget_alert_label, next?.let { formatTime(it) }, p.ink.toArgb())
+            if (notice != null) {
+                val brush = BrushChange.isDue(store)
+                setTextViewText(R.id.widget_alert_label, if (brush) "CEPILLO" else "VERSIÓN")
+                setTextViewText(R.id.widget_alert, if (brush) "Cambiar" else "Nueva")
+                setTextColor(R.id.widget_alert, notice.second)
+                setTextColor(R.id.widget_alert_label, p.muted.toArgb())
+            } else {
+                setTextViewText(R.id.widget_alert_label, "AVISO")
+                slot(R.id.widget_alert, R.id.widget_alert_label, next?.let { formatTime(it) }, p.ink.toArgb())
+            }
             setTextViewText(R.id.widget_streak, "$streak")
             setTextColor(R.id.widget_streak, p.ink.toArgb())
             setTextColor(R.id.widget_streak_label, p.muted.toArgb())
         } else {
             setTextViewText(R.id.widget_status, status)
             setTextColor(R.id.widget_status, p.ink.toArgb())
-            setTextViewText(R.id.widget_next, next?.let { "Aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
-            setTextColor(R.id.widget_next, p.accent.toArgb())
+            setTextViewText(R.id.widget_next, notice?.first ?: next?.let { "Aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
+            setTextColor(R.id.widget_next, notice?.second ?: p.accent.toArgb())
         }
         if (size == WidgetSize.BAR) {
             setTextViewText(R.id.widget_streak, "$streak")
@@ -167,7 +185,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
                 },
             )
             setTextColor(R.id.widget_slots, p.muted.toArgb())
-            setTextViewText(R.id.widget_next, next?.let { "Próximo aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
+            setTextViewText(R.id.widget_next, notice?.first ?: next?.let { "Próximo aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
             setTextViewText(R.id.widget_streak, "$streak")
             setTextColor(R.id.widget_streak, p.bg.toArgb())
             setTextColor(R.id.widget_streak_label, p.bg.toArgb())

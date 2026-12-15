@@ -64,20 +64,21 @@ fun UpdateBanner(state: UpdateState) {
 @Composable
 fun UpdateSection(state: UpdateState) {
     val p = Kb.colors
+    val context = LocalContext.current
     Panel {
         SectionTitle(Glyphs.Download, "Actualizaciones")
         val local = if (Updater.installedBuild == 0) "compilación local" else "build ${Updater.installedBuild}"
         Text("Tienes la ${Updater.installedName} ($local).", style = MaterialTheme.typography.bodyMedium, color = p.muted)
         when (state) {
-            is UpdateState.Idle -> KbButton("Buscar actualizaciones", { Updater.check() }, Modifier.fillMaxWidth())
+            is UpdateState.Idle -> KbButton("Buscar actualizaciones", { Updater.check(context) }, Modifier.fillMaxWidth())
             is UpdateState.Checking -> KbButton("Buscando…", {}, Modifier.fillMaxWidth(), enabled = false)
             is UpdateState.UpToDate -> {
                 Text("Estás en la última versión.", style = MaterialTheme.typography.bodyMedium, color = p.accent)
-                GhostButton("Volver a buscar", { Updater.check() }, Modifier.fillMaxWidth())
+                GhostButton("Volver a buscar", { Updater.check(context) }, Modifier.fillMaxWidth())
             }
             is UpdateState.Failed -> if (state.release == null) {
                 Text(state.message, style = MaterialTheme.typography.bodySmall, color = p.warn)
-                GhostButton("Reintentar", { Updater.check() }, Modifier.fillMaxWidth())
+                GhostButton("Reintentar", { Updater.check(context) }, Modifier.fillMaxWidth())
             } else UpdateAction(state, state.release)
             else -> {
                 val r = state.release ?: return@Panel
