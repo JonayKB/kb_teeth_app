@@ -365,6 +365,10 @@ private fun RemindersSection(store: Store, onChanged: () -> Unit) {
             detail = if (com.jonaykb.kbteeth.data.isXiaomi()) "Tu Xiaomi da la alarma 1 h antes de la real"
             else "Si la alarma detectada sale antes de la real",
         ) { set { store.alarmFixMin = it } }
+        Hairline()
+        ToggleRow("Resumen semanal", "Los lunes, cómo te fue la semana anterior", store.weeklyEnabled) {
+            set { store.weeklyEnabled = it }
+        }
     }
 }
 
