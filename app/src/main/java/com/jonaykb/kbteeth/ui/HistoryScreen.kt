@@ -55,9 +55,9 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile("Racha", "${stats.streak()}", "días", Modifier.weight(1f), highlight = true)
-                StatTile("Mejor", "${stats.bestStreak()}", "días", Modifier.weight(1f))
-                StatTile("7 días", "${stats.completeLast(7)}/7", "completos", Modifier.weight(1f))
+                StatTile("Racha", stats.streak(), "", "días", Modifier.weight(1f), highlight = true)
+                StatTile("Mejor", stats.bestStreak(), "", "días", Modifier.weight(1f))
+                StatTile("7 días", stats.completeLast(7), "/7", "completos", Modifier.weight(1f))
             }
         }
         item { MilestonesPanel(stats.streak(), stats.bestStreak()) }
@@ -114,12 +114,12 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StatTile(label: String, value: String, unit: String, modifier: Modifier, highlight: Boolean = false) {
+private fun StatTile(label: String, value: Int, suffix: String, unit: String, modifier: Modifier, highlight: Boolean = false) {
     val p = Kb.colors
     Panel(modifier, color = if (highlight) p.ink else p.surface, padding = 16.dp) {
         Eyebrow(label, color = if (highlight) p.bg.copy(alpha = 0.7f) else p.muted)
         Column {
-            Text(value, style = MaterialTheme.typography.displaySmall, color = if (highlight) p.bg else p.ink)
+            Text("${countUp(value)}$suffix", style = MaterialTheme.typography.displaySmall, color = if (highlight) p.bg else p.ink)
             Text(unit, style = MaterialTheme.typography.bodySmall, color = if (highlight) p.bg.copy(alpha = 0.7f) else p.muted)
         }
     }
