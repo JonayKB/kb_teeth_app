@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -7,6 +10,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -35,6 +42,8 @@ data class Palette(
     val noon: Color,
     val warn: Color,
     val isDark: Boolean,
+    /** Color de arriba del degradado del fondo; cambia con la hora (ver [atTime]). */
+    val sky: Color = bg,
 )
 
 val LightPalette = Palette(
@@ -66,6 +75,50 @@ val DarkPalette = Palette(
     warn = Color(0xFFFF7E5E),
     isDark = true,
 )
+
+/** Fondo y cielo en un minuto del día; entre dos puntos se mezclan. */
+private class SkyKey(val minute: Int, bg: Long, sky: Long) {
+    val bg = Color(bg)
+    val sky = Color(sky)
+}
+
+private val LightSky = listOf(
+    SkyKey(0, 0xFFE0DEE6, 0xFFC9CDE3),          // noche
+    SkyKey(5 * 60 + 30, 0xFFE2DFE5, 0xFFD0D2E4), // antes del amanecer
+    SkyKey(7 * 60 + 30, 0xFFF3EDE2, 0xFFF7E1CB), // amanecer, cálido
+    SkyKey(12 * 60, 0xFFF2EFE7, 0xFFE3F1E8),     // mediodía, fresco con algo de menta
+    SkyKey(17 * 60 + 30, 0xFFF2EEE5, 0xFFEFE9DC),
+    SkyKey(20 * 60, 0xFFEDE2D4, 0xFFF0CFB6),     // atardecer, ámbar
+    SkyKey(22 * 60, 0xFFE3E0E6, 0xFFCDD0E3),     // anochece
+)
+
+private val DarkSky = listOf(
+    SkyKey(0, 0xFF08090D, 0xFF0B1022),
+    SkyKey(5 * 60 + 30, 0xFF0A0B10, 0xFF121629),
+    SkyKey(7 * 60 + 30, 0xFF0F1114, 0xFF201B17),
+    SkyKey(12 * 60, 0xFF111519, 0xFF13221D),
+    SkyKey(17 * 60 + 30, 0xFF101317, 0xFF181B1F),
+    SkyKey(20 * 60, 0xFF100F12, 0xFF26191B),
+    SkyKey(22 * 60, 0xFF0A0B0F, 0xFF0E1224),
+)
+
+/** La paleta con el fondo del momento del día ([minute] desde las 00:00). */
+fun Palette.atTime(minute: Int): Palette {
+    val keys = if (isDark) DarkSky else LightSky
+    val m = minute.mod(24 * 60)
+    val i = keys.indexOfLast { it.minute <= m }
+    val a = keys[i]
+    val b = keys.getOrElse(i + 1) { keys[0] }
+    val span = (if (b.minute > a.minute) b.minute else b.minute + 24 * 60) - a.minute
+    val t = (m - a.minute).toFloat() / span
+    // Suavizado para que el cambio no se note a saltos entre tramos.
+    val e = t * t * (3 - 2 * t)
+    return copy(bg = lerp(a.bg, b.bg, e), sky = lerp(a.sky, b.sky, e))
+}
+
+/** Fondo de pantalla: el cielo arriba que se funde con el fondo hacia la mitad. */
+fun Modifier.skyBackground(p: Palette) =
+    background(Brush.verticalGradient(0f to p.sky, 0.55f to p.bg))
 
 /** Color de cada momento del día. */
 fun Palette.colorOf(kind: com.jonaykb.kbteeth.data.Kind): Color = when (kind) {
@@ -118,9 +171,15 @@ private val KbTypography = Typography(
     labelSmall = TextStyle(fontFamily = Body, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 1.4.sp),
 )
 
+/**
+ * @param minute minuto del día para teñir el fondo según la hora, o null para el fondo fijo.
+ */
 @Composable
-fun KbTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val p = if (dark) DarkPalette else LightPalette
+fun KbTheme(dark: Boolean, minute: Int? = null, content: @Composable () -> Unit) {
+    val base = (if (dark) DarkPalette else LightPalette).let { if (minute != null) it.atTime(minute) else it }
+    val bg by animateColorAsState(base.bg, tween(1_200), label = "bg")
+    val sky by animateColorAsState(base.sky, tween(1_200), label = "sky")
+    val p = base.copy(bg = bg, sky = sky)
     val scheme = if (dark) {
         darkColorScheme(
             primary = p.accent, onPrimary = p.onAccent, secondary = p.night,

@@ -105,7 +105,7 @@ fun AppRoot(
         )
     }
 
-    Box(Modifier.fillMaxSize().background(p.bg)) {
+    Box(Modifier.fillMaxSize().skyBackground(p)) {
         // El contenido ocupa toda la pantalla y la barra flota encima, sin fondo detrás.
         if (setup) {
             SetupScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onFinishSetup)

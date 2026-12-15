@@ -19,6 +19,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.nfc.NfcTags
 import com.jonaykb.kbteeth.reminders.Notifier
@@ -78,7 +82,16 @@ class MainActivity : ComponentActivity() {
                 else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            KbTheme(dark) {
+            // Se vuelve a leer al cambiar algo en Ajustes (version sube en cada refresh).
+            val timeTint = remember(version.intValue) { Store(this).timeTint }
+            var minute by remember { mutableIntStateOf(minuteNow()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(60_000 - System.currentTimeMillis() % 60_000)
+                    minute = minuteNow()
+                }
+            }
+            KbTheme(dark, minute.takeIf { timeTint }) {
                 AppRoot(
                     version = version.intValue,
                     overlay = overlay.value,
@@ -329,6 +342,8 @@ class MainActivity : ComponentActivity() {
             version.intValue++
         }
     }
+
+    private fun minuteNow() = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
 
     private companion object {
         const val TAG_DEBOUNCE_MS = 5_000L

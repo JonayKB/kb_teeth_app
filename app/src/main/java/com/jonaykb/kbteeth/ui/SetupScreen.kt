@@ -73,7 +73,7 @@ fun SetupScreen(
     val step = steps[index]
 
     Column(
-        Modifier.fillMaxSize().background(p.bg).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().skyBackground(p).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 22.dp, vertical = 14.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {

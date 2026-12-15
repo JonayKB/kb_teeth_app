@@ -158,6 +158,10 @@ class Store(context: Context) {
         set(v) { p.edit().putLong("alarmReal", v).commit() }
     /** Tiempo mínimo entre dos registros con la etiqueta. */
     var cooldownMin by int("cooldownMin", 180)
+    /** Fondo que cambia de color según la hora del día. */
+    var timeTint: Boolean
+        get() = p.getBoolean("timeTint", true)
+        set(v) { p.edit().putBoolean("timeTint", v).commit() }
     /** 0 = sistema, 1 = claro, 2 = oscuro. */
     var themeMode by int("themeMode", 0)
     var timerEnabled: Boolean
