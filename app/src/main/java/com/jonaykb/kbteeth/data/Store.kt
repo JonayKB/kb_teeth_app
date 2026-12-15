@@ -111,6 +111,13 @@ class Store(context: Context) {
         get() = p.getLong("weeklyNotifiedFor", 0L)
         set(v) { p.edit().putLong("weeklyNotifiedFor", v).commit() }
 
+    // --- Actualizaciones ---
+    /** Build de la última versión nueva encontrada (0 = ninguna), para avisar también en el widget. */
+    var updateBuild by int("updateBuild", 0)
+    var updateName: String
+        get() = p.getString("updateName", "")!!
+        set(v) { p.edit().putString("updateName", v).commit() }
+
     /** Versión del asistente inicial ya completada (0 = nunca). */
     var setupVersion by int("setupVersion", 0)
 
@@ -151,6 +158,10 @@ class Store(context: Context) {
         set(v) { p.edit().putLong("alarmReal", v).commit() }
     /** Tiempo mínimo entre dos registros con la etiqueta. */
     var cooldownMin by int("cooldownMin", 180)
+    /** Fondo que cambia de color según la hora del día. */
+    var timeTint: Boolean
+        get() = p.getBoolean("timeTint", true)
+        set(v) { p.edit().putBoolean("timeTint", v).commit() }
     /** 0 = sistema, 1 = claro, 2 = oscuro. */
     var themeMode by int("themeMode", 0)
     var timerEnabled: Boolean

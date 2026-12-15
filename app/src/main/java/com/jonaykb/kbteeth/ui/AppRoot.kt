@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -104,7 +105,7 @@ fun AppRoot(
         )
     }
 
-    Box(Modifier.fillMaxSize().background(p.bg)) {
+    Box(Modifier.fillMaxSize().skyBackground(p)) {
         // El contenido ocupa toda la pantalla y la barra flota encima, sin fondo detrás.
         if (setup) {
             SetupScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onFinishSetup)
@@ -119,10 +120,12 @@ fun AppRoot(
                         scaleY = scaleX
                     },
                 ) {
-                    when (Tab.entries[page]) {
-                        Tab.HOME -> HomeScreen(version, onOpenSettings = { goTo(Tab.SETTINGS) }, onChanged = onChanged)
-                        Tab.HISTORY -> HistoryScreen(version)
-                        Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onRestartSetup)
+                    CompositionLocalProvider(LocalPageVisible provides (pager.currentPage == page)) {
+                        when (Tab.entries[page]) {
+                            Tab.HOME -> HomeScreen(version, onOpenSettings = { goTo(Tab.SETTINGS) }, onChanged = onChanged)
+                            Tab.HISTORY -> HistoryScreen(version)
+                            Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onRestartSetup)
+                        }
                     }
                 }
             }

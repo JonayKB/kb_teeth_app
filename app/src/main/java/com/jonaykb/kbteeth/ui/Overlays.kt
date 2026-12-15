@@ -158,7 +158,7 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("${s.today.coerceAtMost(s.goal)} de ${s.goal} hoy")
-            if (s.streak > 0) Chip("Racha: ${s.streak} días", color = p.bg, background = p.ink)
+            if (s.streak > 0) Chip("Racha: ${countUp(s.streak)} días", color = p.bg, background = p.ink)
         }
         Spacer(Modifier.height(10.dp))
         Text(

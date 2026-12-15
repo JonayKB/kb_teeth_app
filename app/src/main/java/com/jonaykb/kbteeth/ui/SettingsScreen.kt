@@ -120,6 +120,10 @@ fun SettingsScreen(
         Panel {
             SectionTitle(Glyphs.Contrast, "Apariencia")
             Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
+            ToggleRow("Fondo según la hora", "Cálido al amanecer y al atardecer, más oscuro de noche", store.timeTint) {
+                store.timeTint = it
+                onChanged()
+            }
         }
         RoutineSection(store, onChanged)
         if (store.mode == Mode.DYNAMIC) {

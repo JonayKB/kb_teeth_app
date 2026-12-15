@@ -112,7 +112,7 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, onChanged: () -> Unit =
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     buildAnnotatedString {
-                        append(todays.size.toString())
+                        append(countUp(todays.size).toString())
                         withStyle(SpanStyle(color = p.muted)) { append("/$goal") }
                     },
                     style = MaterialTheme.typography.displayLarge,
@@ -124,7 +124,7 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, onChanged: () -> Unit =
                 if (streak > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Glyphs.Flame, null, tint = p.warn, modifier = Modifier.padding(end = 4.dp))
-                        Text("$streak días seguidos", style = MaterialTheme.typography.labelMedium, color = p.ink)
+                        Text("${countUp(streak)} días seguidos", style = MaterialTheme.typography.labelMedium, color = p.ink)
                     }
                 }
                 if (stats.jokers && (streak > 0 || stats.jokersUsed().isNotEmpty())) {

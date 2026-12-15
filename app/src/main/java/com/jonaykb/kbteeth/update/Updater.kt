@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import com.jonaykb.kbteeth.BuildConfig
+import com.jonaykb.kbteeth.data.Store
+import com.jonaykb.kbteeth.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,10 +68,11 @@ object Updater {
         }
         if (installedBuild == 0) return
         if (System.currentTimeMillis() - lastCheck < CHECK_EVERY_MS) return
-        check(manual = false)
+        check(context, manual = false)
     }
 
-    fun check(manual: Boolean = true) {
+    fun check(context: Context, manual: Boolean = true) {
+        val app = context.applicationContext
         if (state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing) return
         val before = state
         if (manual) state = UpdateState.Checking
@@ -77,6 +80,7 @@ object Updater {
             state = try {
                 val r = withContext(Dispatchers.IO) { fetchLatest() }
                 lastCheck = System.currentTimeMillis()
+                remember(app, r.takeIf { it.build > installedBuild })
                 if (r.build > installedBuild) UpdateState.Available(r) else UpdateState.UpToDate
             } catch (e: Exception) {
                 if (manual) UpdateState.Failed("No se pudo comprobar: ${e.message ?: "sin conexión"}") else before
@@ -119,6 +123,19 @@ object Updater {
             else -> UpdateState.Failed("No se pudo instalar${message?.let { ": $it" } ?: ""}", r)
         }
     }
+
+    /** Guarda la versión nueva (o que no hay) y refresca los widgets si cambia. */
+    private fun remember(app: Context, release: Release?) {
+        val store = Store(app)
+        val build = release?.build ?: 0
+        if (store.updateBuild == build) return
+        store.updateBuild = build
+        store.updateName = release?.versionName.orEmpty()
+        TodayWidget.updateAll(app)
+    }
+
+    /** Hay una versión nueva conocida que aún no está instalada. */
+    fun pending(store: Store) = store.updateBuild > installedBuild
 
     private fun canInstall(context: Context) = context.packageManager.canRequestPackageInstalls()
 
