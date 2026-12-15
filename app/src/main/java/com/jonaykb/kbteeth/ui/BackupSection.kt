@@ -21,6 +21,12 @@ import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.widget.TodayWidget
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val shortDayFmt = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale("es", "ES"))
+
+private fun shortDay(millis: Long) = logicalDate(millis).format(shortDayFmt)
 
 /** Exportar e importar todos los datos a un fichero JSON. */
 @Composable
@@ -48,7 +54,7 @@ internal fun BackupSection(onChanged: () -> Unit, onThemeChange: (Int) -> Unit) 
     }
 
     Panel {
-        SectionTitle(Glyphs.Download, "Copia de seguridad")
+        SectionTitle(Glyphs.Archive, "Copia de seguridad")
         Text(
             "Guarda tu historial y tus ajustes en un fichero para no perderlos al cambiar de móvil. " +
                 "Incluye la clave de la etiqueta, así que la del baño seguirá valiendo.",
@@ -70,7 +76,7 @@ internal fun BackupSection(onChanged: () -> Unit, onThemeChange: (Int) -> Unit) 
     pending?.let { snap ->
         val b = snap.brushes
         val range = if (b.isEmpty()) "sin lavados" else
-            "${b.size} lavados, del ${dayLabel(logicalDate(b.first()))} al ${dayLabel(logicalDate(b.last()))}"
+            "${b.size} lavados, del ${shortDay(b.first())} al ${shortDay(b.last())}"
         AlertDialog(
             onDismissRequest = { pending = null },
             containerColor = p.surface,
