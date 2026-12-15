@@ -60,6 +60,7 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
                 StatTile("7 días", "${stats.completeLast(7)}/7", "completos", Modifier.weight(1f))
             }
         }
+        item { MilestonesPanel(stats.streak(), stats.bestStreak()) }
         item {
             Panel {
                 Eyebrow("Calendario")

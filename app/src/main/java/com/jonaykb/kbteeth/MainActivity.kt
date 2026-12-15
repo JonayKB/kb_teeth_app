@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
     private val asked = mutableSetOf<String>()
     /** El asistente inicial está abierto (los permisos se piden dentro de él). */
     private val setup = mutableStateOf(false)
+    /** Hito de racha que se enseña al cerrar la pantalla de lavado correcto. */
+    private var pendingMilestone: Int? = null
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -80,7 +82,7 @@ class MainActivity : ComponentActivity() {
                 AppRoot(
                     version = version.intValue,
                     overlay = overlay.value,
-                    onDismissOverlay = { overlay.value = null },
+                    onDismissOverlay = ::dismissOverlay,
                     onTimerDone = ::finishTimer,
                     onTimerCancel = ::cancelTimer,
                     onZoneChange = { newSurface ->
@@ -176,6 +178,17 @@ class MainActivity : ComponentActivity() {
         refresh()
     }
 
+    private fun dismissOverlay() {
+        val milestone = pendingMilestone
+        if (overlay.value is Overlay.Success && milestone != null) {
+            pendingMilestone = null
+            Feedback.success(this)
+            overlay.value = Overlay.Milestone(milestone)
+        } else {
+            overlay.value = null
+        }
+    }
+
     private fun reject(o: Overlay) {
         Feedback.reject(this)
         overlay.value = o
@@ -187,6 +200,7 @@ class MainActivity : ComponentActivity() {
                 val store = Store(this)
                 val stats = Stats.of(store)
                 Feedback.success(this)
+                pendingMilestone = com.jonaykb.kbteeth.ui.Milestones.claim(store, stats.streak())
                 overlay.value = Overlay.Success(
                     r.time, stats.count(today()), store.dailyGoal, slotOf(r.time, store.dailyGoal), stats.streak(),
                 )
