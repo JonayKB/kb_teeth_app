@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.Mode
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
@@ -85,9 +86,15 @@ fun appName(context: Context, pkg: String?): String {
 fun missingSetup(context: Context, store: Store): List<String> = buildList {
     if (!hasNotifications(context)) add("Notificaciones")
     if (!Planner.canExact(context)) add("Alarmas exactas")
-    val nfc = NfcAdapter.getDefaultAdapter(context)
-    if (nfc == null) add("Este móvil no tiene NFC") else if (!nfc.isEnabled) add("Activar NFC")
-    if (!store.tagWritten) add("Escribir la etiqueta")
+    when (store.method) {
+        Method.NFC -> {
+            val nfc = NfcAdapter.getDefaultAdapter(context)
+            if (nfc == null) add("Este móvil no tiene NFC: usa el QR") else if (!nfc.isEnabled) add("Activar NFC")
+            if (!store.tagWritten) add("Escribir la etiqueta")
+        }
+        Method.QR -> if (!store.qrSaved) add("Guardar el código QR")
+        Method.BUTTON -> Unit
+    }
 }
 
 @Composable
@@ -115,7 +122,7 @@ fun SettingsScreen(
             Eyebrow("Configuración")
             Text("Ajustes", style = MaterialTheme.typography.headlineLarge, color = p.ink)
         }
-        TagSection(store, write, onStartWrite, onCancelWrite, onChanged)
+        MethodSection(store, write, onStartWrite, onCancelWrite, onChanged)
         PermissionsSection(store, onChanged)
         Panel {
             SectionTitle(Glyphs.Contrast, "Apariencia")
@@ -140,7 +147,7 @@ fun SettingsScreen(
         RegisterSection(store, onChanged)
         BackupSection(onChanged, onThemeChange)
         UpdateSection(com.jonaykb.kbteeth.update.Updater.state)
-        EmergencySection(onChanged)
+        if (store.method != Method.BUTTON) EmergencySection(store.method, onChanged)
         GhostButton("Repetir la configuración inicial", onRestartSetup, Modifier.fillMaxWidth())
         Text(
             "KB Teeth",
@@ -194,15 +201,17 @@ internal fun PermissionsSection(store: Store, onChanged: () -> Unit, showTitle: 
             else "No hay alarma en las próximas 30 h",
             wake.fromAlarm, action = null,
         ) {}
-        PermissionRow(
-            Glyphs.Tag, "NFC",
-            when {
-                nfc == null -> "Este móvil no tiene NFC"
-                nfc.isEnabled -> "Activado"
-                else -> "Desactivado"
-            },
-            nfc?.isEnabled == true, action = if (nfc == null) null else "Activar",
-        ) { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
+        if (store.method == Method.NFC) {
+            PermissionRow(
+                Glyphs.Tag, "NFC",
+                when {
+                    nfc == null -> "Este móvil no tiene NFC"
+                    nfc.isEnabled -> "Activado"
+                    else -> "Desactivado"
+                },
+                nfc?.isEnabled == true, action = if (nfc == null) null else "Activar",
+            ) { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
+        }
         PermissionRow(Glyphs.Battery, "Batería sin restricciones", "Evita avisos retrasados", ignoresBattery(context)) {
             context.startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
@@ -395,7 +404,7 @@ private fun RoutineSection(store: Store, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun EmergencySection(onChanged: () -> Unit) {
+private fun EmergencySection(method: Method, onChanged: () -> Unit) {
     val context = LocalContext.current
     val p = Kb.colors
     var open by remember { mutableStateOf(false) }
@@ -405,8 +414,9 @@ private fun EmergencySection(onChanged: () -> Unit) {
     Panel {
         SectionTitle(Glyphs.Warn, "Emergencia")
         if (!open) {
-            Text("Solo si has perdido la etiqueta.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-            GhostButton("Registrar sin etiqueta", { open = true })
+            val what = if (method == Method.QR) "el código" else "la etiqueta"
+            Text("Solo si has perdido $what.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            GhostButton("Registrar sin $what", { open = true })
         } else {
             Text(
                 "Escribe \"$EMERGENCY_PHRASE\" para registrar un lavado a mano.",

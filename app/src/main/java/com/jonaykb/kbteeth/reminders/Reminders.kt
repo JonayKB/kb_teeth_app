@@ -40,7 +40,7 @@ object Reminders {
         data class Cooldown(val last: Long, val until: Long) : Result
     }
 
-    /** Registra un lavado (etiqueta NFC o registro de emergencia), respetando el tiempo de espera. */
+    /** Registra un lavado (etiqueta NFC, QR, botón o registro de emergencia), respetando el tiempo de espera. */
     fun recordBrush(context: Context, time: Long = System.currentTimeMillis()): Result {
         val store = Store(context)
         cooldownUntil(store, time)?.let { return Result.Cooldown(store.brushes().last(), it) }

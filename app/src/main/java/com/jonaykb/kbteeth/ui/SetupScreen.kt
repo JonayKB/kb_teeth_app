@@ -47,10 +47,11 @@ private enum class Step(val title: String, val subtitle: String) {
     GOAL("¿Cuántas veces al día?", "Cuenta un lavado por cada momento del día."),
     MODE("¿Cuándo te aviso?", "Elige cómo calculo la hora de cada aviso."),
     TIMES("Tus horarios", ""),
-    NAGS("Si no me haces caso", "Cada aviso se repite hasta que acerques el móvil a la etiqueta."),
-    EXTRAS("Al lavarte", "Lo que pasa al acercar el móvil a la etiqueta, la racha y el cepillo."),
+    NAGS("Si no me haces caso", "Cada aviso se repite hasta que registres el lavado."),
+    EXTRAS("Al lavarte", "Lo que pasa al registrar un lavado, la racha y el cepillo."),
+    METHOD("¿Cómo lo registras?", "Para que cuente, demuestra que estás en el baño. Se puede cambiar luego en Ajustes."),
     PERMISSIONS("Permisos", "Sin estos permisos los avisos pueden llegar tarde o no llegar."),
-    TAG("La etiqueta del baño", "Solo cuentan los lavados registrados con ella, así no se puede hacer trampa desde la cama."),
+    TAG("Prepáralo", ""),
 }
 
 /** Asistente que se muestra la primera vez que se abre la app. */
@@ -102,7 +103,11 @@ fun SetupScreen(
             ) {
                 Eyebrow(if (s == Step.WELCOME) "KB Teeth" else "Paso $i de ${steps.size - 1}")
                 Text(s.title, style = MaterialTheme.typography.headlineLarge, color = p.ink)
-                val subtitle = if (s == Step.TIMES) timesSubtitle(store.mode) else s.subtitle
+                val subtitle = when (s) {
+                    Step.TIMES -> timesSubtitle(store.mode)
+                    Step.TAG -> tagSubtitle(store.method)
+                    else -> s.subtitle
+                }
                 Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = p.muted)
                 Spacer(Modifier.height(4.dp))
                 when (s) {
@@ -128,8 +133,9 @@ fun SetupScreen(
                         Eyebrow("Tema")
                         Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
                     }
+                    Step.METHOD -> MethodChoices(store, onCancelWrite, onChanged)
                     Step.PERMISSIONS -> PermissionsSection(store, onChanged, showTitle = false)
-                    Step.TAG -> TagSection(store, write, onStartWrite, onCancelWrite, onChanged)
+                    Step.TAG -> MethodSetup(store, write, onStartWrite, onCancelWrite, onChanged)
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -144,7 +150,7 @@ fun SetupScreen(
             KbButton(
                 when {
                     step == Step.WELCOME -> "Empezar"
-                    last && !store.tagWritten -> "Más tarde"
+                    last && !store.methodReady() -> "Más tarde"
                     last -> "Terminar"
                     else -> "Siguiente"
                 },
@@ -152,12 +158,18 @@ fun SetupScreen(
                     if (write.writing) onCancelWrite()
                     if (last) onFinish() else index++
                 },
-                color = if (last && store.tagWritten) p.accent else p.ink,
-                contentColor = if (last && store.tagWritten) p.onAccent else p.bg,
+                color = if (last && store.methodReady()) p.accent else p.ink,
+                contentColor = if (last && store.methodReady()) p.onAccent else p.bg,
                 glyph = if (last) Glyphs.Check else Glyphs.Arrow,
             )
         }
     }
+}
+
+private fun tagSubtitle(method: com.jonaykb.kbteeth.data.Method) = when (method) {
+    com.jonaykb.kbteeth.data.Method.NFC -> "Escribe la etiqueta del baño. Solo cuentan los lavados registrados con ella."
+    com.jonaykb.kbteeth.data.Method.QR -> "Guarda o imprime tu código y pégalo junto al lavabo. Solo vale este."
+    com.jonaykb.kbteeth.data.Method.BUTTON -> "Con el botón no hay nada que preparar."
 }
 
 private fun timesSubtitle(mode: Mode) = when (mode) {
@@ -170,7 +182,7 @@ private fun timesSubtitle(mode: Mode) = when (mode) {
 private fun Welcome() {
     val p = Kb.colors
     Panel {
-        Feature(Glyphs.Tag, p.accent, "Solo cuenta en el baño", "Registras el lavado acercando el móvil a una etiqueta NFC junto al lavabo.")
+        Feature(Glyphs.Tag, p.accent, "Solo cuenta en el baño", "Registras el lavado con una etiqueta NFC o un código QR junto al lavabo.")
         Hairline()
         Feature(Glyphs.Bell, p.warn, "Insisto hasta que lo hagas", "Si no te lavas, repito el aviso cada pocos minutos.")
         Hairline()

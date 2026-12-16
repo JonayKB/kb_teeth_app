@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ficheros que la app comparte con otras (el QR para imprimir). -->
+<paths>
+    <cache-path name="qr" path="qr/" />
+</paths>

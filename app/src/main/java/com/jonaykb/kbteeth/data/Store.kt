@@ -23,6 +23,16 @@ enum class Mode(val label: String) {
     DYNAMIC("Dinámico"),
 }
 
+/** Cómo se demuestra que te has lavado los dientes. */
+enum class Method(val label: String) {
+    /** Acercar el móvil a la etiqueta NFC del baño (lo más difícil de engañar). */
+    NFC("Etiqueta NFC"),
+    /** Escanear con la cámara un código QR impreso y pegado en el baño. */
+    QR("Código QR"),
+    /** Pulsar un botón en la app o en el aviso. Sin comprobación. */
+    BUTTON("Solo botón"),
+}
+
 /** Momentos activos según cuántas veces al día quieres lavarte. 1 = solo la noche (la más importante). */
 fun kindsFor(goal: Int): List<Kind> = when (goal) {
     1 -> listOf(Kind.NIGHT)
@@ -179,6 +189,19 @@ class Store(context: Context) {
         get() = p.getLong("timerStartedAt", 0L)
         set(v) { p.edit().putLong("timerStartedAt", v).commit() }
 
+    // --- Registro ---
+    var methodIndex by int("method", Method.NFC.ordinal)
+    var method: Method
+        get() = Method.entries.getOrElse(methodIndex) { Method.NFC }
+        set(v) { methodIndex = v.ordinal }
+
+    /** El método elegido está listo para usarse (etiqueta escrita, QR guardado...). */
+    fun methodReady(): Boolean = when (method) {
+        Method.NFC -> tagWritten
+        Method.QR -> qrSaved
+        Method.BUTTON -> true
+    }
+
     // --- Etiqueta NFC ---
     var tagToken: String?
         get() = p.getString("tagToken", null)
@@ -186,6 +209,17 @@ class Store(context: Context) {
     var tagWritten: Boolean
         get() = p.getBoolean("tagWritten", false)
         set(v) { p.edit().putBoolean("tagWritten", v).commit() }
+
+    // --- Código QR (su propia clave: invalidar uno no anula el otro) ---
+    var qrToken: String?
+        get() = p.getString("qrToken", null)
+        set(v) { p.edit().putString("qrToken", v).commit() }
+    /** El QR ya se guardó o compartió para imprimirlo. */
+    var qrSaved: Boolean
+        get() = p.getBoolean("qrSaved", false)
+        set(v) { p.edit().putBoolean("qrSaved", v).commit() }
+
+    fun ensureQrToken(): String = qrToken ?: UUID.randomUUID().toString().also { qrToken = it }
 
     var batteryAsked: Boolean
         get() = p.getBoolean("batteryAsked", false)

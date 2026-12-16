@@ -10,6 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.jonaykb.kbteeth.MainActivity
 import com.jonaykb.kbteeth.R
 import com.jonaykb.kbteeth.data.Kind
+import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.ui.formatTime
 
@@ -31,15 +32,16 @@ object Notifier {
         ensureChannel(context)
 
         val store = Store(context)
+        val how = when (store.method) {
+            Method.NFC -> "Ve al baño y acerca el móvil a la etiqueta NFC."
+            Method.QR -> "Ve al baño y escanea el código QR."
+            Method.BUTTON -> "Cuando termines, pulsa \"Ya me he lavado\"."
+        }
         val (title, text) = when {
-            nags > 0 -> "Aún no te has lavado los dientes" to
-                "Aviso ${nags + 1}. Ve al baño y acerca el móvil a la etiqueta."
-            kind == Kind.MORNING -> "Buenos días: toca lavarse los dientes" to
-                "Ve al baño y acerca el móvil a la etiqueta NFC."
-            kind == Kind.MIDDAY -> "Después de comer: toca lavarse los dientes" to
-                "Ve al baño y acerca el móvil a la etiqueta NFC."
-            store.mode == com.jonaykb.kbteeth.data.Mode.FIXED -> "Antes de dormir: lávate los dientes" to
-                "Ve al baño y acerca el móvil a la etiqueta NFC."
+            nags > 0 -> "Aún no te has lavado los dientes" to "Aviso ${nags + 1}. $how"
+            kind == Kind.MORNING -> "Buenos días: toca lavarse los dientes" to how
+            kind == Kind.MIDDAY -> "Después de comer: toca lavarse los dientes" to how
+            store.mode == com.jonaykb.kbteeth.data.Mode.FIXED -> "Antes de dormir: lávate los dientes" to how
             else -> {
                 val bed = Planner.bedtimeFor(store, store.load(Kind.NIGHT).anchor)
                 "Prepárate para dormir" to
@@ -52,7 +54,20 @@ object Notifier {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // Sin botón de "hecho": solo cuenta si escaneas la etiqueta del baño.
+        // Con la etiqueta no hay botón de "hecho": solo cuenta si la escaneas en el baño.
+        val action = when (store.method) {
+            Method.NFC -> null
+            Method.QR -> "Escanear QR" to MainActivity.ACTION_SCAN_QR
+            Method.BUTTON -> "Ya me he lavado" to MainActivity.ACTION_BRUSH_NOW
+        }?.let { (label, intentAction) ->
+            val pi = PendingIntent.getActivity(
+                context, kind.requestCode + 10,
+                Intent(context, MainActivity::class.java).setAction(intentAction)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            NotificationCompat.Action.Builder(0, label, pi).build()
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -63,6 +78,7 @@ object Notifier {
             .setContentIntent(open)
             .setOngoing(true)
             .setAutoCancel(false)
+            .apply { action?.let(::addAction) }
             .build()
         try {
             nmc.notify(kind.notificationId, notification)
