@@ -40,6 +40,15 @@
                     android:pathPrefix="/jonaykb.github.io:brush"
                     android:scheme="vnd.android.nfc" />
             </intent-filter>
+            <!-- Código QR del baño leído con la cámara del sistema -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="brush"
+                    android:scheme="kbteeth" />
+            </intent-filter>
         </activity>
 
         <receiver
@@ -101,6 +110,21 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tower_info" />
         </receiver>
+
+        <!-- Escáner de QR de Play Services: se descarga al instalar la app -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <receiver
             android:name=".update.InstallReceiver"

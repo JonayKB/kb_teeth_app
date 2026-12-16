@@ -23,8 +23,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.nfc.NfcTags
+import com.jonaykb.kbteeth.qr.QrCodes
 import com.jonaykb.kbteeth.reminders.Notifier
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
@@ -67,6 +69,7 @@ class MainActivity : ComponentActivity() {
         Notifier.ensureChannel(this)
         Planner.replan(this)
         restoreTimer(store)
+        if (store.method == Method.QR) QrCodes.prepareScanner(this)
         // Al girar la pantalla o abrir desde recientes no se vuelve a procesar la misma etiqueta.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromHistory) handleIntent(intent)
@@ -105,6 +108,8 @@ class MainActivity : ComponentActivity() {
                     onStartWrite = ::startWrite,
                     onCancelWrite = ::stopWrite,
                     onChanged = ::refresh,
+                    onScanQr = ::scanQr,
+                    onBrushNow = ::brushNow,
                     onThemeChange = {
                         store.themeMode = it
                         themeMode.intValue = it
@@ -149,12 +154,51 @@ class MainActivity : ComponentActivity() {
         version.intValue++
     }
 
-    // ---------- Registro con la etiqueta ----------
+    // ---------- Registro (etiqueta NFC, código QR o botón) ----------
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
-        setIntent(Intent(this, MainActivity::class.java))
-        onTagScanned(NfcTags.readToken(intent))
+        val action = intent?.action ?: return
+        val handled = when {
+            action == NfcAdapter.ACTION_NDEF_DISCOVERED -> { onTagScanned(NfcTags.readToken(intent)); true }
+            action == Intent.ACTION_VIEW && intent.data?.scheme == QrCodes.SCHEME -> {
+                onQrScanned(QrCodes.readToken(intent.dataString)); true
+            }
+            // Botones de la notificación de aviso.
+            action == ACTION_SCAN_QR -> { scanQr(); true }
+            action == ACTION_BRUSH_NOW -> { brushNow(); true }
+            else -> false
+        }
+        if (handled) setIntent(Intent(this, MainActivity::class.java))
+    }
+
+    /** Abre el escáner de QR de Play Services. */
+    private fun scanQr() {
+        if (overlay.value != null) return
+        QrCodes.scan(
+            this,
+            onResult = { text -> if (text != null) onQrScanned(QrCodes.readToken(text)) },
+            onError = { reject(Overlay.Invalid("Escáner no disponible", it)) },
+        )
+    }
+
+    private fun onQrScanned(token: String?) {
+        if (overlay.value != null) return
+        val store = Store(this)
+        when {
+            token == null -> reject(Overlay.Invalid("Código desconocido", "Este QR no es de KB Teeth."))
+            store.qrToken == null || token != store.qrToken -> reject(
+                Overlay.Invalid("Código no válido", "Este QR ya no está activo. Genera uno nuevo en Ajustes.")
+            )
+            else -> startBrush()
+        }
+        refresh()
+    }
+
+    /** Modo "solo botón": se registra sin comprobar nada. */
+    private fun brushNow() {
+        if (overlay.value != null || Store(this).method != Method.BUTTON) return
+        startBrush()
+        refresh()
     }
 
     /**
@@ -175,20 +219,25 @@ class MainActivity : ComponentActivity() {
             store.tagToken == null || token != store.tagToken -> reject(
                 Overlay.Invalid("Etiqueta no válida", "Esta etiqueta ya no está activa. Escríbela de nuevo en Ajustes.")
             )
-            else -> {
-                val until = Reminders.cooldownUntil(store, now)
-                when {
-                    until != null -> reject(Overlay.Cooldown(store.brushes().last(), until))
-                    store.timerEnabled -> {
-                        store.timerStartedAt = now
-                        Feedback.start(this)
-                        overlay.value = Overlay.Timer(now)
-                    }
-                    else -> record()
-                }
-            }
+            else -> startBrush()
         }
         refresh()
+    }
+
+    /** Lavado comprobado: respeta la espera entre registros y arranca el temporizador si está activo. */
+    private fun startBrush() {
+        val store = Store(this)
+        val now = System.currentTimeMillis()
+        val until = Reminders.cooldownUntil(store, now)
+        when {
+            until != null -> reject(Overlay.Cooldown(store.brushes().last(), until))
+            store.timerEnabled -> {
+                store.timerStartedAt = now
+                Feedback.start(this)
+                overlay.value = Overlay.Timer(now)
+            }
+            else -> record()
+        }
     }
 
     private fun dismissOverlay() {
@@ -265,7 +314,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             !Planner.canExact(this) && asked.add("exact") -> prompt.value = PermissionPrompt.EXACT_ALARMS
-            nfc != null && !nfc.isEnabled && asked.add("nfc") -> prompt.value = PermissionPrompt.NFC
+            store.method == Method.NFC && nfc != null && !nfc.isEnabled && asked.add("nfc") -> prompt.value = PermissionPrompt.NFC
             // La batería es solo recomendable: se pide una vez en la vida de la app.
             !ignoresBattery(this) && !store.batteryAsked && asked.add("battery") -> {
                 store.batteryAsked = true
@@ -345,9 +394,12 @@ class MainActivity : ComponentActivity() {
 
     private fun minuteNow() = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
 
-    private companion object {
-        const val TAG_DEBOUNCE_MS = 5_000L
-        const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
+    companion object {
+        /** Acciones de los botones de la notificación de aviso. */
+        const val ACTION_SCAN_QR = "com.jonaykb.kbteeth.SCAN_QR"
+        const val ACTION_BRUSH_NOW = "com.jonaykb.kbteeth.BRUSH_NOW"
+        private const val TAG_DEBOUNCE_MS = 5_000L
+        private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V
     }
 }

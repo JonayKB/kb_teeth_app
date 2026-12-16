@@ -63,6 +63,15 @@ object Glyphs {
             filled = setOf(1),
         )
     }
+    /** Código QR: tres marcas de esquina y algunos módulos. */
+    val Qr by lazy {
+        glyph(
+            "qr",
+            "M4,4h6v6h-6z M14,4h6v6h-6z M4,14h6v6h-6z",
+            "M6,6h2v2h-2z M16,6h2v2h-2z M6,16h2v2h-2z M13.5,13.5h3v3h-3z M17,17h3v3h-3z M17.5,13.5h2.5v2h-2.5z M13.5,18h2v2h-2z",
+            filled = setOf(1),
+        )
+    }
     val Check by lazy { glyph("check", "M5,12.5l4.5,4.5L19,7.5") }
     val Cross by lazy { glyph("cross", "M6.5,6.5l11,11 M17.5,6.5l-11,11") }
     val Dial by lazy { glyph("dial", "M21,12 A9,9 0 1,1 3,12 A9,9 0 1,1 21,12 Z", "M12,7v5l3,2") }

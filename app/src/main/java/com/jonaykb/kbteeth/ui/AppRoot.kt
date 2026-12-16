@@ -81,6 +81,8 @@ fun AppRoot(
     onStartWrite: () -> Unit,
     onCancelWrite: () -> Unit,
     onChanged: () -> Unit,
+    onScanQr: () -> Unit,
+    onBrushNow: () -> Unit,
     onThemeChange: (Int) -> Unit,
     prompt: PermissionPrompt?,
     onPromptAccept: () -> Unit,
@@ -122,7 +124,10 @@ fun AppRoot(
                 ) {
                     CompositionLocalProvider(LocalPageVisible provides (pager.currentPage == page)) {
                         when (Tab.entries[page]) {
-                            Tab.HOME -> HomeScreen(version, onOpenSettings = { goTo(Tab.SETTINGS) }, onChanged = onChanged)
+                            Tab.HOME -> HomeScreen(
+                                version, onOpenSettings = { goTo(Tab.SETTINGS) }, onChanged = onChanged,
+                                onScanQr = onScanQr, onBrushNow = onBrushNow,
+                            )
                             Tab.HISTORY -> HistoryScreen(version)
                             Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onRestartSetup)
                         }

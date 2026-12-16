@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Lo que se muestra a pantalla completa al acercar la etiqueta. */
+/** Lo que se muestra a pantalla completa al registrar un lavado (etiqueta, QR o botón). */
 sealed interface Overlay {
     data class Success(
         val time: Long,
@@ -93,7 +93,7 @@ fun OverlayHost(
                 is Overlay.Cooldown -> MessageView(
                     Glyphs.Hourglass, p.warn, "Ya está registrado",
                     "Tu último lavado fue a las ${formatTime(current.last)}. " +
-                        "La etiqueta vuelve a contar a partir de ${fromLabel(current.until)}.",
+                        "Vuelve a contar a partir de ${fromLabel(current.until)}.",
                     onDismiss,
                 )
                 is Overlay.Invalid -> MessageView(Glyphs.Cross, p.warn, current.title, current.message, onDismiss)

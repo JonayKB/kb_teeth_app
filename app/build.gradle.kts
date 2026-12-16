@@ -12,8 +12,8 @@ android {
         applicationId = "com.jonaykb.kbteeth"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.9.1"
+        versionCode = 14
+        versionName = "0.10.0"
         // Número de build de GitHub Actions (-PbuildNumber); 0 en compilaciones locales.
         // El actualizador lo compara con el de la última release.
         buildConfigField("int", "BUILD_NUMBER", (findProperty("buildNumber") ?: "0").toString())
@@ -57,4 +57,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
+    // Código QR: ZXing lo genera y el escáner de Play Services lo lee (sin permiso de cámara).
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }

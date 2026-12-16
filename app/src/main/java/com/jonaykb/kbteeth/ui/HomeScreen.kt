@@ -25,6 +25,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.ReminderState
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.BrushChange
@@ -32,7 +33,14 @@ import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
 
 @Composable
-fun HomeScreen(version: Int, onOpenSettings: () -> Unit, onChanged: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    version: Int,
+    onOpenSettings: () -> Unit,
+    onChanged: () -> Unit = {},
+    onScanQr: () -> Unit = {},
+    onBrushNow: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     @Suppress("UNUSED_EXPRESSION") version
     val p = Kb.colors
@@ -159,21 +167,31 @@ fun HomeScreen(version: Int, onOpenSettings: () -> Unit, onChanged: () -> Unit =
             InfoRow(Glyphs.Sliders, "Modo", store.mode.label)
             if (cooldown != null) {
                 Hairline()
-                InfoRow(Glyphs.Hourglass, "Etiqueta disponible", shortWhen(cooldown))
+                InfoRow(Glyphs.Hourglass, "Se puede registrar", shortWhen(cooldown))
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Icon(Glyphs.Tag, null, tint = p.muted)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "Acerca el móvil a la etiqueta del baño para registrar",
-                style = MaterialTheme.typography.bodySmall,
-                color = p.muted,
+        when (store.method) {
+            Method.NFC -> Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(Glyphs.Tag, null, tint = p.muted)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Acerca el móvil a la etiqueta del baño para registrar",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = p.muted,
+                )
+            }
+            Method.QR -> KbButton(
+                "Escanear el QR del baño", onScanQr, Modifier.fillMaxWidth(),
+                color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Qr,
+            )
+            Method.BUTTON -> KbButton(
+                "Ya me he lavado", onBrushNow, Modifier.fillMaxWidth(),
+                color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Check,
             )
         }
         BottomBarSpace()
