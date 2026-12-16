@@ -188,7 +188,7 @@ private fun ButtonNote() {
             }
         }
         Text(
-            "Registra con el botón de arriba en la pantalla de Hoy o desde el propio aviso. " +
+            "Registra con el botón bajo la esfera en la pantalla de Hoy o desde el propio aviso. " +
                 "Si ves que haces trampa, cámbiate a la etiqueta o al QR.",
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,

@@ -75,16 +75,6 @@ fun HomeScreen(
             Text(greeting(), style = MaterialTheme.typography.headlineLarge, color = p.ink)
         }
 
-        if (store.method == Method.BUTTON) {
-            // Con temporizador el botón empieza el lavado; sin él, lo registra directamente.
-            KbButton(
-                if (store.timerEnabled) "Empezar a lavarme" else "Ya me he lavado",
-                onBrushNow, Modifier.fillMaxWidth(),
-                color = p.accent, contentColor = p.onAccent,
-                glyph = if (store.timerEnabled) Glyphs.Hourglass else Glyphs.Check,
-            )
-        }
-
         AnimatedVisibility(missing.isNotEmpty()) {
             Panel(color = p.warn.copy(alpha = 0.12f), onClick = onOpenSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -160,6 +150,21 @@ fun HomeScreen(
             }
         }
 
+        when (store.method) {
+            Method.QR -> KbButton(
+                "Escanear el QR del baño", onScanQr, Modifier.fillMaxWidth(),
+                color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Qr,
+            )
+            // Con temporizador el botón empieza el lavado; sin él, lo registra directamente.
+            Method.BUTTON -> KbButton(
+                if (store.timerEnabled) "Empezar a lavarme" else "Ya me he lavado",
+                onBrushNow, Modifier.fillMaxWidth(),
+                color = p.accent, contentColor = p.onAccent,
+                glyph = if (store.timerEnabled) Glyphs.Hourglass else Glyphs.Check,
+            )
+            Method.NFC -> Unit
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             active.forEach { k ->
                 SlotCard(
@@ -195,12 +200,8 @@ fun HomeScreen(
                     color = p.muted,
                 )
             }
-            Method.QR -> KbButton(
-                "Escanear el QR del baño", onScanQr, Modifier.fillMaxWidth(),
-                color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Qr,
-            )
-            // En modo botón va arriba, para tenerlo a mano nada más abrir la app.
-            Method.BUTTON -> Unit
+            // Los botones de QR y de solo botón van bajo la esfera, a mano nada más abrir la app.
+            Method.QR, Method.BUTTON -> Unit
         }
         BottomBarSpace()
     }
