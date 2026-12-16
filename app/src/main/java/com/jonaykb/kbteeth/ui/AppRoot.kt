@@ -76,6 +76,7 @@ fun AppRoot(
     onDismissOverlay: () -> Unit,
     onTimerDone: () -> Unit,
     onTimerCancel: () -> Unit,
+    onTimerPause: (Boolean) -> Unit,
     onZoneChange: (Boolean) -> Unit,
     write: WriteState,
     onStartWrite: () -> Unit,
@@ -136,7 +137,7 @@ fun AppRoot(
             }
             Box(Modifier.align(Alignment.BottomCenter)) { BottomBar(pager, goTo) }
         }
-        OverlayHost(overlay, onDismissOverlay, onTimerDone, onTimerCancel, onZoneChange)
+        OverlayHost(overlay, onDismissOverlay, onTimerDone, onTimerCancel, onTimerPause, onZoneChange)
     }
 }
 

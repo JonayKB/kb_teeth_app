@@ -95,6 +95,8 @@ object Glyphs {
     val Flame by lazy {
         glyph("flame", "M12,21c-3.9,0 -6.5,-2.6 -6.5,-6.2c0,-3.6 3,-5.3 3.6,-9.3c2,1.2 3.4,3.4 3.4,5.5c0.9,-0.6 1.6,-1.7 1.8,-3c2,1.6 4.2,4 4.2,6.8c0,3.6 -2.6,6.2 -6.5,6.2z")
     }
+    val Pause by lazy { glyph("pause", "M9,6v12 M15,6v12") }
+    val Play by lazy { glyph("play", "M8,5.5v13l10.5,-6.5z") }
     val Minus by lazy { glyph("minus", "M6,12h12") }
     val Plus by lazy { glyph("plus", "M12,6v12 M6,12h12") }
     val Archive by lazy { glyph("archive", "M4,5.5h16v4h-16z M5.5,9.5v9h13v-9 M10,13h4") }

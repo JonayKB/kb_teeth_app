@@ -31,7 +31,7 @@ import com.jonaykb.kbteeth.reminders.Notifier
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
 import com.jonaykb.kbteeth.ui.AppRoot
-import com.jonaykb.kbteeth.ui.BRUSH_DURATION_MS
+import com.jonaykb.kbteeth.ui.TIMER_TOTAL_MS
 import com.jonaykb.kbteeth.ui.Feedback
 import com.jonaykb.kbteeth.ui.KbTheme
 import com.jonaykb.kbteeth.ui.Overlay
@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     onDismissOverlay = ::dismissOverlay,
                     onTimerDone = ::finishTimer,
                     onTimerCancel = ::cancelTimer,
+                    onTimerPause = ::pauseTimer,
                     onZoneChange = { newSurface ->
                         if (newSurface) Feedback.surfaceChange(this) else Feedback.zoneChange(this)
                     },
@@ -233,6 +234,7 @@ class MainActivity : ComponentActivity() {
             until != null -> reject(Overlay.Cooldown(store.brushes().last(), until))
             store.timerEnabled -> {
                 store.timerStartedAt = now
+                store.timerPausedAt = 0L
                 Feedback.start(this)
                 overlay.value = Overlay.Timer(now)
             }
@@ -276,21 +278,50 @@ class MainActivity : ComponentActivity() {
     private fun restoreTimer(store: Store) {
         val started = store.timerStartedAt
         if (started == 0L) return
-        val elapsed = System.currentTimeMillis() - started
+        val now = System.currentTimeMillis()
+        val paused = store.timerPausedAt
+        if (paused != 0L) {
+            // En pausa se queda como estaba; si se abandonó hace mucho, no cuenta.
+            if (now - paused < 30 * 60_000L) overlay.value = Overlay.Timer(started, paused)
+            else clearTimer(store)
+            return
+        }
+        val elapsed = now - started
         when {
-            elapsed < BRUSH_DURATION_MS -> overlay.value = Overlay.Timer(started)
-            elapsed < BRUSH_DURATION_MS + 10 * 60_000L -> finishTimer()
-            else -> store.timerStartedAt = 0L
+            elapsed < TIMER_TOTAL_MS -> overlay.value = Overlay.Timer(started)
+            elapsed < TIMER_TOTAL_MS + 10 * 60_000L -> finishTimer()
+            else -> clearTimer(store)
+        }
+    }
+
+    private fun clearTimer(store: Store) {
+        store.timerStartedAt = 0L
+        store.timerPausedAt = 0L
+    }
+
+    /** Pausa (true) o sigue (false); al seguir se corre el inicio lo que duró la pausa. */
+    private fun pauseTimer(pause: Boolean) {
+        val store = Store(this)
+        val current = overlay.value as? Overlay.Timer ?: return
+        val now = System.currentTimeMillis()
+        if (pause && current.pausedAt == 0L) {
+            store.timerPausedAt = now
+            overlay.value = current.copy(pausedAt = now)
+        } else if (!pause && current.pausedAt != 0L) {
+            val started = current.startedAt + (now - current.pausedAt)
+            store.timerStartedAt = started
+            store.timerPausedAt = 0L
+            overlay.value = Overlay.Timer(started)
         }
     }
 
     private fun finishTimer() {
-        Store(this).timerStartedAt = 0L
+        clearTimer(Store(this))
         record()
     }
 
     private fun cancelTimer() {
-        Store(this).timerStartedAt = 0L
+        clearTimer(Store(this))
         overlay.value = null
     }
 

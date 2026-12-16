@@ -184,10 +184,14 @@ class Store(context: Context) {
     var tagSeenAt: Long
         get() = p.getLong("tagSeenAt", 0L)
         set(v) { p.edit().putLong("tagSeenAt", v).commit() }
-    /** Inicio del temporizador de 2 minutos en curso (0 = ninguno). */
+    /** Inicio del temporizador en curso (preparación + 2 minutos) (0 = ninguno). */
     var timerStartedAt: Long
         get() = p.getLong("timerStartedAt", 0L)
         set(v) { p.edit().putLong("timerStartedAt", v).commit() }
+    /** Momento en que se pausó el temporizador en curso (0 = en marcha). */
+    var timerPausedAt: Long
+        get() = p.getLong("timerPausedAt", 0L)
+        set(v) { p.edit().putLong("timerPausedAt", v).commit() }
 
     // --- Registro ---
     var methodIndex by int("method", Method.NFC.ordinal)

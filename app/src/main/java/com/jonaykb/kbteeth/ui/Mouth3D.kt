@@ -294,16 +294,19 @@ private fun pingPong(t: Float, period: Float): Float {
  * movimiento recomendado.
  */
 @Composable
-fun Mouth3D(quadrant: Int, surface: Surface, progress: Float, modifier: Modifier = Modifier) {
+fun Mouth3D(quadrant: Int, surface: Surface, progress: Float, modifier: Modifier = Modifier, animate: Boolean = true) {
     val p = Kb.colors
     val ink = p.ink.toArgb()
     val accent = p.accent.toArgb()
     val side = if (quadrant == 0 || quadrant == 3) 1 else -1
     val renderer = remember { Renderer() }
 
-    val time by produceState(0f) {
+    // Al pausar se congela el cepillo y al seguir continúa desde donde estaba.
+    val time by produceState(0f, animate) {
+        if (!animate) return@produceState
+        val base = value
         val start = System.nanoTime()
-        while (true) androidx.compose.runtime.withFrameNanos { value = (it - start) / 1e9f }
+        while (true) androidx.compose.runtime.withFrameNanos { value = base + (it - start) / 1e9f }
     }
 
     val cleanStep = (progress * 10f).toInt() / 10f // recalcular la malla solo cada 10 %

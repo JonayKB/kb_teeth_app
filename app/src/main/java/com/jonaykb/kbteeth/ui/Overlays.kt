@@ -60,7 +60,8 @@ sealed interface Overlay {
     ) : Overlay
     data class Cooldown(val last: Long, val until: Long) : Overlay
     data class Invalid(val title: String, val message: String) : Overlay
-    data class Timer(val startedAt: Long) : Overlay
+    /** @param pausedAt momento en que se pausó (0 = en marcha). */
+    data class Timer(val startedAt: Long, val pausedAt: Long = 0L) : Overlay
     /** Hito de racha alcanzado (se enseña al cerrar el lavado correcto). */
     data class Milestone(val days: Int) : Overlay
 }
@@ -72,10 +73,13 @@ fun OverlayHost(
     onDismiss: () -> Unit,
     onTimerDone: () -> Unit,
     onTimerCancel: () -> Unit,
+    onTimerPause: (Boolean) -> Unit,
     onZoneChange: (Boolean) -> Unit,
 ) {
     AnimatedContent(
         targetState = overlay,
+        // Pausar o seguir cambia el Timer pero no debe repetir la transición de entrada.
+        contentKey = { it?.let { o -> o::class } },
         transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.96f)) togetherWith fadeOut(tween(180)) },
         label = "overlay",
     ) { current ->
@@ -97,7 +101,9 @@ fun OverlayHost(
                     onDismiss,
                 )
                 is Overlay.Invalid -> MessageView(Glyphs.Cross, p.warn, current.title, current.message, onDismiss)
-                is Overlay.Timer -> BrushGuideView(current.startedAt, onTimerDone, onTimerCancel, onZoneChange)
+                is Overlay.Timer -> BrushGuideView(
+                    current.startedAt, current.pausedAt, onTimerDone, onTimerCancel, onTimerPause, onZoneChange,
+                )
                 is Overlay.Milestone -> MilestoneView(current.days, onDismiss)
             }
         }

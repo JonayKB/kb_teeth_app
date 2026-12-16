@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +59,7 @@ import kotlin.math.sin
  * - cepillo a 45° hacia la encía, movimientos cortos y suaves;
  * - cara de fuera, de dentro y de masticar de cada zona;
  * - por dentro de los dientes de delante, cepillo vertical;
- * - lengua al final; 2 minutos en total;
+ * - lengua al final; 2 minutos en total (más unos segundos antes para poner la pasta);
  * - escupir la pasta sin enjuagarse con agua.
  */
 
@@ -97,6 +99,12 @@ val BRUSH_STEPS: List<BrushStep> =
 
 const val BRUSH_DURATION_MS = 120_000L
 
+/** Segundos extra al principio para coger el cepillo y ponerle pasta. */
+const val PREP_MS = 8_000L
+
+/** Duración total del temporizador: preparación + cepillado. */
+const val TIMER_TOTAL_MS = PREP_MS + BRUSH_DURATION_MS
+
 /** Paso actual y segundos que lleva en él. */
 private fun stepAt(elapsedMs: Long): Pair<Int, Long> {
     var acc = 0L
@@ -108,27 +116,55 @@ private fun stepAt(elapsedMs: Long): Pair<Int, Long> {
     return BRUSH_STEPS.lastIndex to BRUSH_STEPS.last().seconds * 1000L
 }
 
+/** Paso según el tiempo total: -1 mientras dura la preparación. */
+private fun stageAt(elapsedMs: Long): Int = if (elapsedMs < PREP_MS) -1 else stepAt(elapsedMs - PREP_MS).first
+
+/**
+ * @param pausedAt momento en que se pausó (0 = en marcha).
+ * @param onPause pide pausar (true) o seguir (false).
+ * @param onStepChange se llama al pasar de paso; `true` si además cambia la cara (fuera → masticar → dentro → lengua).
+ */
 @Composable
-/** @param onStepChange se llama al pasar de paso; `true` si además cambia la cara (fuera → masticar → dentro → lengua). */
-fun BrushGuideView(startedAt: Long, onDone: () -> Unit, onCancel: () -> Unit, onStepChange: (Boolean) -> Unit) {
+fun BrushGuideView(
+    startedAt: Long,
+    pausedAt: Long,
+    onDone: () -> Unit,
+    onCancel: () -> Unit,
+    onPause: (Boolean) -> Unit,
+    onStepChange: (Boolean) -> Unit,
+) {
     val p = Kb.colors
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(startedAt) {
-        var lastStep = -1
+    val paused = pausedAt != 0L
+    var now by remember { mutableLongStateOf(if (paused) pausedAt else System.currentTimeMillis()) }
+    // Fuera del efecto para que pausar y seguir no cuente como cambio de paso.
+    val lastStage = remember { intArrayOf(Int.MIN_VALUE) }
+    LaunchedEffect(startedAt, pausedAt) {
+        if (paused) { now = pausedAt; return@LaunchedEffect }
         while (true) {
             now = System.currentTimeMillis()
             val elapsed = now - startedAt
-            if (elapsed >= BRUSH_DURATION_MS) { onDone(); break }
-            val step = stepAt(elapsed).first
-            if (lastStep != -1 && step != lastStep) onStepChange(BRUSH_STEPS[step].surface != BRUSH_STEPS[lastStep].surface)
-            lastStep = step
-            delay(100)
+            if (elapsed >= TIMER_TOTAL_MS) { onDone(); break }
+            val stage = stageAt(elapsed)
+            val last = lastStage[0]
+            if (last != Int.MIN_VALUE && stage != last) {
+                onStepChange(last == -1 || BRUSH_STEPS[stage].surface != BRUSH_STEPS[last].surface)
+            }
+            lastStage[0] = stage
+            // La preparación se anima a cada fotograma; los pasos solo necesitan avanzar la barra.
+            if (stage == -1) withFrameMillis { } else delay(100)
         }
     }
-    val elapsed = (now - startedAt).coerceIn(0, BRUSH_DURATION_MS)
-    val remaining = ((BRUSH_DURATION_MS - elapsed + 999) / 1000).toInt()
-    val (index, inStep) = stepAt(elapsed)
-    val step = BRUSH_STEPS[index]
+    val total = (now - startedAt).coerceIn(0, TIMER_TOTAL_MS)
+    val prepping = total < PREP_MS
+    val elapsed = (total - PREP_MS).coerceAtLeast(0)
+    val (stepIndex, inStep) = stepAt(elapsed)
+    val index = if (prepping) -1 else stepIndex
+    val step = BRUSH_STEPS[stepIndex]
+    val clock = if (prepping) {
+        ((PREP_MS - total + 999) / 1000).toInt()
+    } else {
+        ((BRUSH_DURATION_MS - elapsed + 999) / 1000).toInt()
+    }
 
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
@@ -137,46 +173,87 @@ fun BrushGuideView(startedAt: Long, onDone: () -> Unit, onCancel: () -> Unit, on
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Eyebrow("Paso ${index + 1} de ${BRUSH_STEPS.size}")
+                Eyebrow(
+                    when {
+                        paused -> "En pausa"
+                        prepping -> "Antes de empezar"
+                        else -> "Paso ${index + 1} de ${BRUSH_STEPS.size}"
+                    }
+                )
                 Text(
-                    if (step.quadrant >= 0) QUADRANTS[step.quadrant] else "Para terminar",
+                    when {
+                        prepping -> "Prepara el cepillo"
+                        step.quadrant >= 0 -> QUADRANTS[step.quadrant]
+                        else -> "Para terminar"
+                    },
                     style = MaterialTheme.typography.titleLarge, color = p.ink,
                 )
             }
             Text(
-                "%d:%02d".format(remaining / 60, remaining % 60),
-                style = MaterialTheme.typography.displaySmall, color = p.ink,
+                "%d:%02d".format(clock / 60, clock % 60),
+                style = MaterialTheme.typography.displaySmall, color = if (paused) p.muted else p.ink,
             )
         }
-        StepBar(index, inStep / (step.seconds * 1000f))
+        StepBar(index, if (prepping) 0f else inStep / (step.seconds * 1000f))
 
         AnimatedContent(
             targetState = index,
             transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(200)) },
             label = "step",
         ) { i ->
-            val s = BRUSH_STEPS[i]
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(
                     Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(28.dp)).background(p.surface),
                 ) {
-                    Mouth3D(s.quadrant, s.surface, if (i == index) inStep / (s.seconds * 1000f) else 1f, Modifier.fillMaxSize())
-                    Box(
-                        Modifier.align(Alignment.BottomStart).padding(10.dp).size(width = 74.dp, height = 84.dp)
-                            .clip(RoundedCornerShape(18.dp)).background(p.bg.copy(alpha = 0.85f)),
-                    ) {
-                        if (s.surface == Surface.TONGUE) TongueMap() else ArchMap(s.quadrant, s.surface)
+                    if (i == -1) {
+                        BrushPrep(if (i == index) total / PREP_MS.toFloat() else 1f, Modifier.fillMaxSize())
+                    } else {
+                        val s = BRUSH_STEPS[i]
+                        Mouth3D(
+                            s.quadrant, s.surface, if (i == index) inStep / (s.seconds * 1000f) else 1f,
+                            Modifier.fillMaxSize(), animate = !paused,
+                        )
+                        Box(
+                            Modifier.align(Alignment.BottomStart).padding(10.dp).size(width = 74.dp, height = 84.dp)
+                                .clip(RoundedCornerShape(18.dp)).background(p.bg.copy(alpha = 0.85f)),
+                        ) {
+                            if (s.surface == Surface.TONGUE) TongueMap() else ArchMap(s.quadrant, s.surface)
+                        }
+                    }
+                    if (paused) {
+                        Box(
+                            Modifier.fillMaxSize().background(p.surface.copy(alpha = 0.72f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Glyphs.Pause, null, tint = p.ink, modifier = Modifier.size(48.dp))
+                        }
                     }
                 }
-                Text(s.surface.title, style = MaterialTheme.typography.headlineSmall, color = p.ink)
-                Text(
-                    s.surface.how,
-                    style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center,
-                )
+                if (i == -1) {
+                    Text("Cepillo y pasta", style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                    Text(
+                        "Coge el cepillo y ponle pasta del tamaño de un guisante. La guía empieza sola en unos segundos.",
+                        style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center,
+                    )
+                } else {
+                    val s = BRUSH_STEPS[i]
+                    Text(s.surface.title, style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                    Text(
+                        s.surface.how,
+                        style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(4.dp))
-        GhostButton("Cancelar (no cuenta)", onCancel)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (paused) {
+                KbButton("Seguir", { onPause(false) }, color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Play)
+            } else {
+                KbButton("Pausar", { onPause(true) }, glyph = Glyphs.Pause)
+            }
+            GhostButton("Cancelar (no cuenta)", onCancel)
+        }
     }
 }
 
