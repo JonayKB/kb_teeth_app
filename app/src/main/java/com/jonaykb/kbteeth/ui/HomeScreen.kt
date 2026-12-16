@@ -75,6 +75,16 @@ fun HomeScreen(
             Text(greeting(), style = MaterialTheme.typography.headlineLarge, color = p.ink)
         }
 
+        if (store.method == Method.BUTTON) {
+            // Con temporizador el botón empieza el lavado; sin él, lo registra directamente.
+            KbButton(
+                if (store.timerEnabled) "Empezar a lavarme" else "Ya me he lavado",
+                onBrushNow, Modifier.fillMaxWidth(),
+                color = p.accent, contentColor = p.onAccent,
+                glyph = if (store.timerEnabled) Glyphs.Hourglass else Glyphs.Check,
+            )
+        }
+
         AnimatedVisibility(missing.isNotEmpty()) {
             Panel(color = p.warn.copy(alpha = 0.12f), onClick = onOpenSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -189,10 +199,8 @@ fun HomeScreen(
                 "Escanear el QR del baño", onScanQr, Modifier.fillMaxWidth(),
                 color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Qr,
             )
-            Method.BUTTON -> KbButton(
-                "Ya me he lavado", onBrushNow, Modifier.fillMaxWidth(),
-                color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Check,
-            )
+            // En modo botón va arriba, para tenerlo a mano nada más abrir la app.
+            Method.BUTTON -> Unit
         }
         BottomBarSpace()
     }

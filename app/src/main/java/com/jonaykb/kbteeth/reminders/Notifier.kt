@@ -35,7 +35,9 @@ object Notifier {
         val how = when (store.method) {
             Method.NFC -> "Ve al baño y acerca el móvil a la etiqueta NFC."
             Method.QR -> "Ve al baño y escanea el código QR."
-            Method.BUTTON -> "Cuando termines, pulsa \"Ya me he lavado\"."
+            Method.BUTTON ->
+                if (store.timerEnabled) "Pulsa \"Empezar a lavarme\" y sigue el temporizador."
+                else "Cuando termines, pulsa \"Ya me he lavado\"."
         }
         val (title, text) = when {
             nags > 0 -> "Aún no te has lavado los dientes" to "Aviso ${nags + 1}. $how"
@@ -58,7 +60,8 @@ object Notifier {
         val action = when (store.method) {
             Method.NFC -> null
             Method.QR -> "Escanear QR" to MainActivity.ACTION_SCAN_QR
-            Method.BUTTON -> "Ya me he lavado" to MainActivity.ACTION_BRUSH_NOW
+            Method.BUTTON ->
+                (if (store.timerEnabled) "Empezar a lavarme" else "Ya me he lavado") to MainActivity.ACTION_BRUSH_NOW
         }?.let { (label, intentAction) ->
             val pi = PendingIntent.getActivity(
                 context, kind.requestCode + 10,
