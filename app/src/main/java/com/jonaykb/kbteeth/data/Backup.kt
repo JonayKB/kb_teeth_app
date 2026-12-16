@@ -24,7 +24,7 @@ object Backup {
     /** Estado de los recordatorios en curso de cada momento del día (ver [Store.save]). */
     private val LOCAL_SUFFIXES = listOf("_at", "_windowStart", "_anchor", "_nags", "_doneFor", "_base", "_offset")
 
-    private fun isLocal(key: String) = key in LOCAL_KEYS ||
+    private fun isLocal(key: String) = key in LOCAL_KEYS || key.startsWith("alarmMin_") ||
         Kind.entries.any { k -> LOCAL_SUFFIXES.any { key == "${k.key}$it" } }
 
     /** Lo que se leyó de un fichero, antes de aplicarlo. */

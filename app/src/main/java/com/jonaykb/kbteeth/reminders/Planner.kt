@@ -47,25 +47,31 @@ object Planner {
             val alarm = correctAlarm(store, info.triggerTime, now)
             if (alarm > now && alarm - now <= 30 * 60 * MIN) {
                 val local = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(alarm), ZoneId.systemDefault())
-                store.lastAlarmMin = local.hour * 60 + local.minute
+                val minute = local.hour * 60 + local.minute
+                store.lastAlarmMin = minute
+                store.setAlarmMinFor(local.dayOfWeek.value, minute)
                 return Wake(alarm, true, source)
             }
         }
 
-        // Si un evento tapa la alarma de verdad, se supone que sonará a la misma hora que la última
-        // (o, si aún no se conoce, a la del último despertar registrado).
+        // Si un evento tapa la alarma de verdad, se supone que sonará como la última de ese mismo día
+        // de la semana (o, si aún no se conoce, como la última alarma o el último despertar registrado).
         val zone = ZoneId.systemDefault()
         val lastWake = store.load(Kind.MORNING).doneFor
-        val minute = when {
+        fun minuteFor(date: LocalDate): Int = when {
             !ignored -> store.fallbackWakeMin
+            store.alarmMinFor(date.dayOfWeek.value) >= 0 -> store.alarmMinFor(date.dayOfWeek.value)
             store.lastAlarmMin >= 0 -> store.lastAlarmMin
             lastWake > 0 -> ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(lastWake), zone)
                 .let { it.hour * 60 + it.minute }
             else -> store.fallbackWakeMin
         }
-        val t = LocalTime.of(minute / 60, minute % 60)
-        var candidate = ZonedDateTime.of(LocalDate.now(zone), t, zone)
-        if (candidate.toInstant().toEpochMilli() <= now) candidate = candidate.plusDays(1)
+        var date = LocalDate.now(zone)
+        var candidate = ZonedDateTime.of(date, LocalTime.of(minuteFor(date) / 60, minuteFor(date) % 60), zone)
+        if (candidate.toInstant().toEpochMilli() <= now) {
+            date = date.plusDays(1)
+            candidate = ZonedDateTime.of(date, LocalTime.of(minuteFor(date) / 60, minuteFor(date) % 60), zone)
+        }
         return Wake(candidate.toInstant().toEpochMilli(), false)
     }
 

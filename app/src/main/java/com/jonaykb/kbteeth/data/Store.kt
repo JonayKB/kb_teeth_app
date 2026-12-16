@@ -168,6 +168,9 @@ class Store(context: Context) {
         set(v) { p.edit().putLong("alarmReal", v).commit() }
     /** Hora (minutos desde las 00:00) de la última alarma de verdad, o -1 si no se conoce. */
     var lastAlarmMin by int("lastAlarmMin", -1)
+    /** Hora (minutos desde las 00:00) de la última alarma vista para ese día (1 = lunes), o -1. */
+    fun alarmMinFor(dayOfWeek: Int) = p.getInt("alarmMin_$dayOfWeek", -1)
+    fun setAlarmMinFor(dayOfWeek: Int, minute: Int) { p.edit().putInt("alarmMin_$dayOfWeek", minute).commit() }
     /** Tiempo mínimo entre dos registros con la etiqueta. */
     var cooldownMin by int("cooldownMin", 180)
     /** Fondo que cambia de color según la hora del día. */
