@@ -52,9 +52,17 @@ object Planner {
             }
         }
 
-        // Si un evento tapa la alarma de verdad, se supone que sonará a la misma hora que la última.
-        val minute = if (ignored && store.lastAlarmMin >= 0) store.lastAlarmMin else store.fallbackWakeMin
+        // Si un evento tapa la alarma de verdad, se supone que sonará a la misma hora que la última
+        // (o, si aún no se conoce, a la del último despertar registrado).
         val zone = ZoneId.systemDefault()
+        val lastWake = store.load(Kind.MORNING).doneFor
+        val minute = when {
+            !ignored -> store.fallbackWakeMin
+            store.lastAlarmMin >= 0 -> store.lastAlarmMin
+            lastWake > 0 -> ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(lastWake), zone)
+                .let { it.hour * 60 + it.minute }
+            else -> store.fallbackWakeMin
+        }
         val t = LocalTime.of(minute / 60, minute % 60)
         var candidate = ZonedDateTime.of(LocalDate.now(zone), t, zone)
         if (candidate.toInstant().toEpochMilli() <= now) candidate = candidate.plusDays(1)
