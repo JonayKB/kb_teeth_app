@@ -38,7 +38,8 @@ Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`]
   Mantener el móvil sobre la etiqueta solo cuenta como una lectura.
 - **Guía de cepillado de 2 minutos** con animación 3D de la boca: 13 pasos (primero la cara de fuera de las
   4 zonas, luego la de masticar, después la de dentro y por último la lengua), con la cámara girando hacia la zona y el cepillo haciendo el movimiento
-  recomendado. El lavado cuenta al terminarla. Basada en las recomendaciones de la
+  recomendado. Antes, unos segundos con una animación de coger el cepillo y ponerle pasta. Se puede pausar
+  si pasa algo y seguir después. El lavado cuenta al terminarla. Basada en las recomendaciones de la
   [ADA](https://www.mouthhealthy.org/all-topics-a-z/brushing-your-teeth/), el
   [NHS](https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/) y la técnica de Bass modificada.
   Vibración propia al cambiar de zona (dos toques cortos) y otra más larga al cambiar de cara
