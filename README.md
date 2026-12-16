@@ -28,8 +28,12 @@ Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`]
     horas en las que sí te has lavado los últimos días (si no hay datos, 15 min antes). Mientras aciertes, no se toca.
   - El aviso de después de comer va a una hora fija en todos los modos.
 - **Insiste**: si no te lavas los dientes, repite el aviso cada 15 min (hasta 8 veces).
-- **Solo cuenta con NFC**: el lavado se registra acercando el móvil a una etiqueta NFC pegada en el baño.
-  La notificación no tiene botón de "hecho", así que no se puede hacer trampa desde la cama.
+- **Solo cuenta en el baño**: tres formas de registrar el lavado, a elegir en el asistente o en Ajustes.
+  - *Etiqueta NFC* (recomendada): acercas el móvil a una pegatina NFC pegada en el baño. La notificación
+    no tiene botón de "hecho", así que no se puede hacer trampa desde la cama.
+  - *Código QR*: la app genera un QR propio para imprimirlo y pegarlo junto al lavabo. Se escanea desde la app
+    o desde el botón del aviso (escáner de Google Play Services, sin permiso de cámara).
+  - *Solo botón*: "Ya me he lavado" en la pantalla de Hoy o en el aviso, sin comprobar nada.
 - **Espera entre registros** (3 h por defecto): la etiqueta no cuenta dos veces seguidas.
   Mantener el móvil sobre la etiqueta solo cuenta como una lectura.
 - **Guía de cepillado de 2 minutos** con animación 3D de la boca: 13 pasos (primero la cara de fuera de las
