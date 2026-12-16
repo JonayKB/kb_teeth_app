@@ -18,7 +18,7 @@ object Backup {
     private const val FORMAT = 1
 
     private val LOCAL_KEYS = setOf(
-        "timerStartedAt", "tagSeenAt", "alarmRaw", "alarmReal", "alarmFixMin",
+        "timerStartedAt", "tagSeenAt", "alarmRaw", "alarmReal", "alarmFixMin", "lastAlarmMin",
         "batteryAsked", "setupVersion", "weeklyNotifiedFor",
     )
     /** Estado de los recordatorios en curso de cada momento del día (ver [Store.save]). */

@@ -166,6 +166,8 @@ class Store(context: Context) {
     var alarmReal: Long
         get() = p.getLong("alarmReal", 0L)
         set(v) { p.edit().putLong("alarmReal", v).commit() }
+    /** Hora (minutos desde las 00:00) de la última alarma de verdad, o -1 si no se conoce. */
+    var lastAlarmMin by int("lastAlarmMin", -1)
     /** Tiempo mínimo entre dos registros con la etiqueta. */
     var cooldownMin by int("cooldownMin", 180)
     /** Fondo que cambia de color según la hora del día. */

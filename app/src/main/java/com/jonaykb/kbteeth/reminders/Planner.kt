@@ -40,18 +40,28 @@ object Planner {
     fun nextWake(context: Context, store: Store, now: Long = System.currentTimeMillis()): Wake {
         val am = context.getSystemService(AlarmManager::class.java)
         val info = am.nextAlarmClock
-        val raw = info?.triggerTime
-        val alarm = raw?.let { correctAlarm(store, it, now) }
-        if (alarm != null && alarm > now && alarm - now <= 30 * 60 * MIN) {
-            return Wake(alarm, true, info.showIntent?.creatorPackage)
+        val source = info?.showIntent?.creatorPackage
+        // El calendario también usa setAlarmClock para los avisos de eventos: eso no es despertarse.
+        val ignored = info != null && isCalendar(source)
+        if (info != null && !ignored) {
+            val alarm = correctAlarm(store, info.triggerTime, now)
+            if (alarm > now && alarm - now <= 30 * 60 * MIN) {
+                val local = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(alarm), ZoneId.systemDefault())
+                store.lastAlarmMin = local.hour * 60 + local.minute
+                return Wake(alarm, true, source)
+            }
         }
 
+        // Si un evento tapa la alarma de verdad, se supone que sonará a la misma hora que la última.
+        val minute = if (ignored && store.lastAlarmMin >= 0) store.lastAlarmMin else store.fallbackWakeMin
         val zone = ZoneId.systemDefault()
-        val t = LocalTime.of(store.fallbackWakeMin / 60, store.fallbackWakeMin % 60)
+        val t = LocalTime.of(minute / 60, minute % 60)
         var candidate = ZonedDateTime.of(LocalDate.now(zone), t, zone)
         if (candidate.toInstant().toEpochMilli() <= now) candidate = candidate.plusDays(1)
         return Wake(candidate.toInstant().toEpochMilli(), false)
     }
+
+    private fun isCalendar(pkg: String?) = pkg != null && pkg.contains("calendar", ignoreCase = true)
 
     /**
      * El reloj de Xiaomi (HyperOS/MIUI) anuncia la alarma [Store.alarmFixMin] antes de la real
