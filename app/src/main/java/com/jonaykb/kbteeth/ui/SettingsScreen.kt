@@ -58,6 +58,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.Mode
+import com.jonaykb.kbteeth.data.RinseMoment
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
@@ -144,6 +145,7 @@ fun SettingsScreen(
             SectionTitle(Glyphs.Tooth, "Racha y cepillo")
             HabitsEditor(store, onChanged)
         }
+        RinseSection(store, onChanged)
         RegisterSection(store, onChanged)
         BackupSection(onChanged, onThemeChange)
         UpdateSection(com.jonaykb.kbteeth.update.Updater.state)
@@ -362,6 +364,50 @@ private fun RegisterSection(store: Store, onChanged: () -> Unit) {
         Hairline()
         ToggleRow("Sonido al registrar", "Además de la vibración", store.feedbackSound) {
             set { store.feedbackSound = it }
+        }
+    }
+}
+
+@Composable
+private fun RinseSection(store: Store, onChanged: () -> Unit) {
+    val p = Kb.colors
+    fun set(block: () -> Unit) { block(); onChanged() }
+    Panel {
+        SectionTitle(Glyphs.Drop, "Enjuague bucal")
+        ToggleRow(
+            "Usar enjuague",
+            "Cuenta atrás para enjuagarte después de lavarte los dientes",
+            store.rinseEnabled,
+        ) { set { store.rinseEnabled = it } }
+        if (store.rinseEnabled) {
+            Eyebrow("Cuándo")
+            Segmented(RinseMoment.entries.map { it.label }, store.rinseMoment.ordinal, {
+                set { store.rinseMoment = RinseMoment.entries[it] }
+            })
+            Text(
+                when (store.rinseMoment) {
+                    RinseMoment.AFTER -> "Al acabar el temporizador del cepillado empieza el del enjuague."
+                    RinseMoment.LATER ->
+                        "Te aviso un rato después. Es lo que recomiendan los dentistas: enjuagarte justo " +
+                            "después se lleva el flúor que deja la pasta."
+                },
+                style = MaterialTheme.typography.bodySmall, color = p.muted,
+            )
+            if (store.rinseMoment == RinseMoment.LATER) {
+                Stepper(
+                    "Avisarme tras", store.rinseDelayMin, ::durationLabel, 15, 15, 180,
+                    detail = "Tiempo desde el lavado",
+                ) { set { store.rinseDelayMin = it } }
+            }
+            Hairline()
+            Eyebrow("Después de")
+            Segmented(listOf("El de la noche", "Todos"), if (store.rinseNightOnly) 0 else 1, {
+                set { store.rinseNightOnly = it == 0 }
+            })
+            Stepper(
+                "Duración", store.rinseSeconds, { "$it s" }, 15, 15, 90,
+                detail = "Mira la etiqueta: la mayoría pide 30 o 60 s",
+            ) { set { store.rinseSeconds = it } }
         }
     }
 }

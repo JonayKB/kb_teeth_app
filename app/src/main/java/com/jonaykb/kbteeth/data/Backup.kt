@@ -19,7 +19,8 @@ object Backup {
 
     private val LOCAL_KEYS = setOf(
         "timerStartedAt", "tagSeenAt", "alarmRaw", "alarmReal", "alarmFixMin", "lastAlarmMin",
-        "batteryAsked", "setupVersion", "weeklyNotifiedFor",
+        "batteryAsked", "setupVersion", "weeklyNotifiedFor", "rinseDueAt", "rinseNotifiedFor",
+        "rinseStartedAt",
     )
     /** Estado de los recordatorios en curso de cada momento del día (ver [Store.save]). */
     private val LOCAL_SUFFIXES = listOf("_at", "_windowStart", "_anchor", "_nags", "_doneFor", "_base", "_offset")

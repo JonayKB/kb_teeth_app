@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         Notifier.ensureChannel(this)
         Planner.replan(this)
         restoreTimer(store)
+        restoreRinse(store)
         if (store.method == Method.QR) QrCodes.prepareScanner(this)
         // Al girar la pantalla o abrir desde recientes no se vuelve a procesar la misma etiqueta.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
@@ -105,6 +106,8 @@ class MainActivity : ComponentActivity() {
                     onZoneChange = { newSurface ->
                         if (newSurface) Feedback.surfaceChange(this) else Feedback.zoneChange(this)
                     },
+                    onStartRinse = ::startRinse,
+                    onRinseDone = ::finishRinse,
                     write = write.value,
                     onStartWrite = ::startWrite,
                     onCancelWrite = ::stopWrite,
@@ -167,6 +170,8 @@ class MainActivity : ComponentActivity() {
             // Botones de la notificación de aviso.
             action == ACTION_SCAN_QR -> { scanQr(); true }
             action == ACTION_BRUSH_NOW -> { brushNow(); true }
+            // Aviso de enjuague bucal.
+            action == ACTION_RINSE_NOW -> { if (overlay.value == null) startRinse(); true }
             else -> false
         }
         if (handled) setIntent(Intent(this, MainActivity::class.java))
@@ -244,7 +249,10 @@ class MainActivity : ComponentActivity() {
 
     private fun dismissOverlay() {
         val milestone = pendingMilestone
-        if (overlay.value is Overlay.Success && milestone != null) {
+        val current = overlay.value
+        // Cerrar el enjuague a medias lo cancela.
+        if (current is Overlay.Rinse) Store(this).rinseStartedAt = 0L
+        if ((current is Overlay.Success || current is Overlay.RinseDone) && milestone != null) {
             pendingMilestone = null
             Feedback.success(this)
             overlay.value = Overlay.Milestone(milestone)
@@ -265,8 +273,10 @@ class MainActivity : ComponentActivity() {
                 val stats = Stats.of(store)
                 Feedback.success(this)
                 pendingMilestone = com.jonaykb.kbteeth.ui.Milestones.claim(store, stats.streak())
+                val kind = slotOf(r.time, store.dailyGoal)
                 overlay.value = Overlay.Success(
-                    r.time, stats.count(today()), store.dailyGoal, slotOf(r.time, store.dailyGoal), stats.streak(),
+                    r.time, stats.count(today()), store.dailyGoal, kind, stats.streak(),
+                    rinse = store.rinseAfter(kind) && store.rinseMoment == com.jonaykb.kbteeth.data.RinseMoment.AFTER,
                 )
             }
             is Reminders.Result.Cooldown -> reject(Overlay.Cooldown(r.last, r.until))
@@ -323,6 +333,36 @@ class MainActivity : ComponentActivity() {
     private fun cancelTimer() {
         clearTimer(Store(this))
         overlay.value = null
+    }
+
+    // ---------- Enjuague bucal ----------
+
+    private fun startRinse() {
+        val store = Store(this)
+        val now = System.currentTimeMillis()
+        store.rinseStartedAt = now
+        Feedback.start(this)
+        overlay.value = Overlay.Rinse(now, store.rinseSeconds)
+    }
+
+    private fun finishRinse() {
+        com.jonaykb.kbteeth.reminders.Rinse.record(this)
+        Feedback.success(this)
+        overlay.value = Overlay.RinseDone
+        refresh()
+    }
+
+    /** Si la app se cerró con el enjuague en marcha, se retoma (o se da por hecho si acaba de terminar). */
+    private fun restoreRinse(store: Store) {
+        val started = store.rinseStartedAt
+        if (started == 0L || overlay.value != null) return
+        val elapsed = System.currentTimeMillis() - started
+        val total = store.rinseSeconds * 1000L
+        when {
+            elapsed < total -> overlay.value = Overlay.Rinse(started, store.rinseSeconds)
+            elapsed < total + 5 * 60_000L -> finishRinse()
+            else -> store.rinseStartedAt = 0L
+        }
     }
 
     // ---------- Permisos ----------
@@ -429,6 +469,7 @@ class MainActivity : ComponentActivity() {
         /** Acciones de los botones de la notificación de aviso. */
         const val ACTION_SCAN_QR = "com.jonaykb.kbteeth.SCAN_QR"
         const val ACTION_BRUSH_NOW = "com.jonaykb.kbteeth.BRUSH_NOW"
+        const val ACTION_RINSE_NOW = "com.jonaykb.kbteeth.RINSE_NOW"
         private const val TAG_DEBOUNCE_MS = 5_000L
         private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V

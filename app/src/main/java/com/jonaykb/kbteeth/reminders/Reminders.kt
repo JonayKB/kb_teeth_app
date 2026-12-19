@@ -45,6 +45,7 @@ object Reminders {
         val store = Store(context)
         cooldownUntil(store, time)?.let { return Result.Cooldown(store.brushes().last(), it) }
         store.addBrush(time)
+        Rinse.afterBrush(store, com.jonaykb.kbteeth.ui.slotOf(time, store.dailyGoal), time)
         // Un lavado cuenta para un solo momento: el más antiguo que esté abierto.
         Kind.entries
             .map { it to store.load(it) }

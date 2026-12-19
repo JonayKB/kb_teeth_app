@@ -57,6 +57,8 @@ sealed interface Overlay {
         val goal: Int,
         val kind: com.jonaykb.kbteeth.data.Kind,
         val streak: Int,
+        /** Toca enjuague justo después: se ofrece empezarlo. */
+        val rinse: Boolean = false,
     ) : Overlay
     data class Cooldown(val last: Long, val until: Long) : Overlay
     data class Invalid(val title: String, val message: String) : Overlay
@@ -64,6 +66,9 @@ sealed interface Overlay {
     data class Timer(val startedAt: Long, val pausedAt: Long = 0L) : Overlay
     /** Hito de racha alcanzado (se enseña al cerrar el lavado correcto). */
     data class Milestone(val days: Int) : Overlay
+    /** Cuenta atrás del enjuague bucal. */
+    data class Rinse(val startedAt: Long, val seconds: Int) : Overlay
+    data object RinseDone : Overlay
 }
 
 
@@ -75,6 +80,8 @@ fun OverlayHost(
     onTimerCancel: () -> Unit,
     onTimerPause: (Boolean) -> Unit,
     onZoneChange: (Boolean) -> Unit,
+    onStartRinse: () -> Unit,
+    onRinseDone: () -> Unit,
 ) {
     AnimatedContent(
         targetState = overlay,
@@ -88,12 +95,12 @@ fun OverlayHost(
         Box(
             Modifier.fillMaxSize().background(p.bg)
                 .clickable(remember { MutableInteractionSource() }, indication = null) {
-                    if (current !is Overlay.Timer) onDismiss()
+                    if (current !is Overlay.Timer && current !is Overlay.Rinse) onDismiss()
                 },
             contentAlignment = Alignment.Center,
         ) {
             when (current) {
-                is Overlay.Success -> SuccessView(current, onDismiss)
+                is Overlay.Success -> SuccessView(current, onDismiss, onStartRinse)
                 is Overlay.Cooldown -> MessageView(
                     Glyphs.Hourglass, p.warn, "Ya está registrado",
                     "Tu último lavado fue a las ${formatTime(current.last)}. " +
@@ -105,13 +112,15 @@ fun OverlayHost(
                     current.startedAt, current.pausedAt, onTimerDone, onTimerCancel, onTimerPause, onZoneChange,
                 )
                 is Overlay.Milestone -> MilestoneView(current.days, onDismiss)
+                is Overlay.Rinse -> RinseView(current.startedAt, current.seconds, onRinseDone, onDismiss)
+                Overlay.RinseDone -> RinseDoneView(onDismiss)
             }
         }
     }
 }
 
 @Composable
-private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
+private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit, onStartRinse: () -> Unit) {
     val p = Kb.colors
     val ring = remember { Animatable(0f) }
     val check = remember { Animatable(0f) }
@@ -120,8 +129,11 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
         launch { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
         ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
         check.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
-        delay(7_000)
-        onDismiss()
+        // Con el enjuague pendiente no se cierra solo: se espera a que lo empieces.
+        if (!s.rinse) {
+            delay(7_000)
+            onDismiss()
+        }
     }
     Column(
         Modifier.padding(32.dp),
@@ -168,11 +180,17 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "Escupe la pasta y no te enjuagues con agua: así el flúor sigue actuando.",
+            if (s.rinse) "Escupe la pasta sin enjuagarte con agua y sigue con el enjuague bucal."
+            else "Escupe la pasta y no te enjuagues con agua: así el flúor sigue actuando.",
             style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
-        Text("Toca para cerrar", style = MaterialTheme.typography.bodySmall, color = p.muted)
+        if (s.rinse) {
+            KbButton("Empezar enjuague", onStartRinse, color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Drop)
+            Text("o toca fuera para saltarlo", style = MaterialTheme.typography.bodySmall, color = p.muted)
+        } else {
+            Text("Toca para cerrar", style = MaterialTheme.typography.bodySmall, color = p.muted)
+        }
     }
 }
 

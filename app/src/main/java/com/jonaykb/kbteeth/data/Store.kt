@@ -33,6 +33,17 @@ enum class Method(val label: String) {
     BUTTON("Solo botón"),
 }
 
+/** Cuándo usar el enjuague bucal. */
+enum class RinseMoment(val label: String) {
+    /** Nada más terminar el cepillado, encadenado al temporizador. */
+    AFTER("Justo después"),
+    /**
+     * Un rato después del lavado, con un aviso. Es lo que recomienda el NHS: enjuagarse justo
+     * después se lleva el flúor que deja la pasta.
+     */
+    LATER("Más tarde"),
+}
+
 /** Momentos activos según cuántas veces al día quieres lavarte. 1 = solo la noche (la más importante). */
 fun kindsFor(goal: Int): List<Kind> = when (goal) {
     1 -> listOf(Kind.NIGHT)
@@ -109,6 +120,46 @@ class Store(context: Context) {
     var brushNotifiedAt: Long
         get() = p.getLong("brushNotifiedAt", 0L)
         set(v) { p.edit().putLong("brushNotifiedAt", v).commit() }
+
+    // --- Enjuague bucal ---
+    var rinseEnabled: Boolean
+        get() = p.getBoolean("rinseEnabled", false)
+        set(v) { p.edit().putBoolean("rinseEnabled", v).commit() }
+    var rinseMomentIndex by int("rinseMoment", RinseMoment.LATER.ordinal)
+    var rinseMoment: RinseMoment
+        get() = RinseMoment.entries.getOrElse(rinseMomentIndex) { RinseMoment.LATER }
+        set(v) { rinseMomentIndex = v.ordinal }
+    /** Solo después del lavado de la noche (si no, después de todos). */
+    var rinseNightOnly: Boolean
+        get() = p.getBoolean("rinseNightOnly", true)
+        set(v) { p.edit().putBoolean("rinseNightOnly", v).commit() }
+    /** Lo que dura el enjuague (lo indica cada marca: 30 o 60 s). */
+    var rinseSeconds by int("rinseSeconds", 30)
+    /** En [RinseMoment.LATER], minutos entre el lavado y el aviso de enjuague. */
+    var rinseDelayMin by int("rinseDelayMin", 30)
+    /** Aviso de enjuague pendiente (0 = ninguno). */
+    var rinseDueAt: Long
+        get() = p.getLong("rinseDueAt", 0L)
+        set(v) { p.edit().putLong("rinseDueAt", v).commit() }
+    /** [rinseDueAt] cuyo aviso ya se mostró (para no repetirlo en cada recálculo). */
+    var rinseNotifiedFor: Long
+        get() = p.getLong("rinseNotifiedFor", 0L)
+        set(v) { p.edit().putLong("rinseNotifiedFor", v).commit() }
+    /** Inicio de la cuenta atrás del enjuague en curso (0 = ninguna). */
+    var rinseStartedAt: Long
+        get() = p.getLong("rinseStartedAt", 0L)
+        set(v) { p.edit().putLong("rinseStartedAt", v).commit() }
+
+    /** El enjuague toca después del lavado de [kind]. */
+    fun rinseAfter(kind: Kind) = rinseEnabled && (!rinseNightOnly || kind == Kind.NIGHT)
+
+    fun rinses(): List<Long> =
+        p.getString("rinses", "")!!.split(',').mapNotNull { it.toLongOrNull() }.sorted()
+
+    fun addRinse(time: Long) {
+        val list = (rinses() + time).sorted().takeLast(2000)
+        p.edit().putString("rinses", list.joinToString(",")).commit()
+    }
 
     // --- Logros y resumen semanal ---
     /** Mayor hito de racha ya celebrado (ver ui/Milestones.kt). */
