@@ -44,6 +44,14 @@ Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`]
   [NHS](https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/) y la técnica de Bass modificada.
   Vibración propia al cambiar de zona (dos toques cortos) y otra más larga al cambiar de cara
   (fuera, masticar, dentro, lengua), para no tener que mirar el móvil.
+- **Enjuague bucal** (desactivado por defecto): cuenta atrás de 30 s (ajustable) con consejos. Puede ir
+  *justo después* del cepillado o *más tarde*, con un aviso a los 30 min (lo que recomiendan los dentistas,
+  para no quitar el flúor de la pasta). Solo tras el lavado de la noche o tras todos.
+- **Pantalla encendida** mientras dura el temporizador o el enjuague.
+- **Amigos** (opcional): se entra con la cuenta de Google del móvil, sin registro. Arriba se elige entre
+  *Clasificación* (semana o mes, con ligas Bronce, Plata, Oro y Diamante), *Retos* de 7 días contra un amigo,
+  *Grupos* con racha compartida y *Feed*. Desde la clasificación se puede avisar a un amigo que aún no se ha
+  lavado. Cuenta más un lavado con etiqueta o QR que con el botón. Backend propio en [`backend/`](backend/README.md).
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
@@ -76,6 +84,9 @@ Etiquetas recomendadas: **NTAG213** o **NTAG215**.
 ```bash
 ./gradlew assembleDebug
 ```
+
+La parte social necesita el backend (`backend/`, Docker) y un ID de cliente web de Google en
+`gradle.properties` (`googleWebClientId`). Ver [`backend/README.md`](backend/README.md).
 
 ## Créditos
 
