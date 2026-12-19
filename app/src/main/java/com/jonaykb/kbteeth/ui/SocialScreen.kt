@@ -105,7 +105,10 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
     val store = Store(context)
     val p = Kb.colors
     val scope = rememberCoroutineScope()
-    var signedIn by remember(version) { mutableStateOf(Social.signedIn(store)) }
+    // Un solo estado (no uno nuevo por cada version): el resultado de Google llega justo antes de
+    // onResume, que sube version, y entrar debe poder actualizarlo después.
+    var signedIn by remember { mutableStateOf(Social.signedIn(store)) }
+    LaunchedEffect(version) { signedIn = Social.signedIn(store) }
     var section by rememberSaveable { mutableIntStateOf(0) }
     /** Mensaje tras una acción: texto y si fue bien. */
     var notice by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
