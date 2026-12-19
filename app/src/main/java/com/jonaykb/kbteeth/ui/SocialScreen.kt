@@ -46,6 +46,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.qr.QrCodes
@@ -214,23 +220,81 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun SignInPanel(busy: Boolean, onSignIn: () -> Unit) {
     val p = Kb.colors
-    Panel(color = p.ink) {
-        GlyphBadge(Glyphs.Trophy, p.bg, size = 56.dp, background = p.bg.copy(alpha = 0.12f))
-        Text("Compite con tus amigos", style = MaterialTheme.typography.headlineSmall, color = p.bg)
+    Panel(padding = 22.dp) {
+        Podium()
+        Spacer(Modifier.height(4.dp))
+        Text("Lávate los dientes con tus amigos", style = MaterialTheme.typography.headlineSmall, color = p.ink)
         Text(
-            "Clasificación semanal, rachas de grupo, retos de 7 días y avisos entre amigos. " +
-                "Entras con la cuenta de Google del móvil: sin registros ni contraseñas.",
-            style = MaterialTheme.typography.bodyMedium, color = p.bg.copy(alpha = 0.75f),
+            "Cada lavado suma puntos. Gana quien se lava de verdad.",
+            style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
-        Text(
-            "Solo se comparten tus lavados (hora, si fue con etiqueta y si acabaste el temporizador). " +
-                "Tus amigos ven tus puntos y tu racha; la hora, solo si lo activas.",
-            style = MaterialTheme.typography.bodySmall, color = p.bg.copy(alpha = 0.6f),
-        )
+        Spacer(Modifier.height(2.dp))
+        Perk(Glyphs.Trophy, p.accent, "Ranking semanal", "Y ligas cada mes, de Bronce a Diamante")
+        Perk(Glyphs.Flame, p.warn, "Rachas de grupo", "Con tu familia o tu piso: si uno falla, se corta")
+        Perk(Glyphs.People, p.night, "Retos de 7 días", "Uno contra uno, gana quien complete más días")
+        Spacer(Modifier.height(4.dp))
         KbButton(
-            if (busy) "Entrando..." else "Entrar con Google", onSignIn,
+            if (busy) "Entrando..." else "Entrar con Google", onSignIn, Modifier.fillMaxWidth(),
             color = p.accent, contentColor = p.onAccent, enabled = !busy,
         )
+        Text(
+            "Sin registros ni contraseñas. Tus amigos solo ven tus puntos y tu racha.",
+            style = MaterialTheme.typography.bodySmall, color = p.muted,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Podio de tres amigos con el trofeo encima del primero. */
+@Composable
+private fun Podium() {
+    val p = Kb.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.surfaceAlt)
+            .padding(start = 22.dp, end = 22.dp, top = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        PodiumStep("A", 2, 62.dp, p.night, Modifier.weight(1f))
+        PodiumStep("T\u00FA", 1, 92.dp, p.accent, Modifier.weight(1f), crown = true)
+        PodiumStep("L", 3, 44.dp, p.warn, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun PodiumStep(name: String, rank: Int, height: Dp, color: Color, modifier: Modifier, crown: Boolean = false) {
+    val p = Kb.colors
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (crown) Icon(Glyphs.Trophy, null, tint = p.noon, modifier = Modifier.size(26.dp))
+        Box(
+            Modifier.size(if (crown) 46.dp else 38.dp).clip(CircleShape).background(color.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(name, style = MaterialTheme.typography.labelLarge, color = color)
+        }
+        Box(
+            Modifier.fillMaxWidth().height(height)
+                .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                .background(if (crown) p.accent else p.surface),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Text(
+                "$rank", Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.titleLarge, color = if (crown) p.onAccent else p.muted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Perk(glyph: ImageVector, tint: Color, title: String, text: String) {
+    val p = Kb.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        GlyphBadge(glyph, tint, size = 42.dp)
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = p.ink)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = p.muted)
+        }
     }
 }
 
@@ -259,11 +323,14 @@ private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
             }
         }
         if (board.value != null && entries.size <= 1) {
-            Text(
-                "Añade amigos con su código para competir. Gana quien más puntos haga: cuenta más un lavado " +
-                    "con la etiqueta o el QR que con el botón, y suma terminar el temporizador.",
-                style = MaterialTheme.typography.bodySmall, color = p.muted,
-            )
+            // Aún sin amigos: puestos vacíos y lo que vale cada cosa.
+            listOf(2, 3).forEach { rank ->
+                Hairline()
+                EmptyBoardRow(rank)
+            }
+            Spacer(Modifier.height(4.dp))
+            Eyebrow("Cómo se puntúa")
+            ScoreChips()
         }
     }
 
@@ -385,6 +452,50 @@ private fun BoardRow(rank: Int, e: BoardEntry, onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.End) {
             Text("${e.points}", style = MaterialTheme.typography.titleLarge, color = p.ink)
             Text("puntos", style = MaterialTheme.typography.bodySmall, color = p.muted)
+        }
+    }
+}
+
+@Composable
+private fun EmptyBoardRow(rank: Int) {
+    val p = Kb.colors
+    Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, p.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("$rank", style = MaterialTheme.typography.labelLarge, color = p.muted)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Esperando a tu amigo", style = MaterialTheme.typography.bodyLarge, color = p.muted)
+            Box(Modifier.width(96.dp).height(8.dp).clip(CircleShape).background(p.surfaceAlt))
+        }
+        Text("0", style = MaterialTheme.typography.titleLarge, color = p.line)
+    }
+}
+
+/** Lo que suma cada cosa (con 2 lavados al día; con otra meta se reparte igual). */
+@Composable
+private fun ScoreChips() {
+    val p = Kb.colors
+    @OptIn(ExperimentalLayoutApi::class)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(Glyphs.Tag, "Etiqueta o QR", "+10"),
+            Triple(Glyphs.Check, "Botón", "+5"),
+            Triple(Glyphs.Timer, "Temporizador", "+2"),
+            Triple(Glyphs.Flame, "Día completo", "+5"),
+        ).forEach { (glyph, label, pts) ->
+            Row(
+                Modifier.clip(CircleShape).background(p.surfaceAlt).padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(glyph, null, tint = p.muted, modifier = Modifier.size(16.dp))
+                Text(label, style = MaterialTheme.typography.bodySmall, color = p.ink)
+                Text(pts, style = MaterialTheme.typography.labelLarge, color = p.accent)
+            }
         }
     }
 }
