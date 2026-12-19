@@ -22,24 +22,24 @@ conocer la app (ID **Android**) y emitir tokens dirigidos a tu servidor (ID **we
 1. Entra en <https://console.cloud.google.com/>.
 2. Arriba, en el selector de proyectos, pulsa **Proyecto nuevo**. Nombre: `KB Teeth`. Créalo y selecciónalo.
 
-### 1.2. Pantalla de consentimiento (Google Auth Platform)
+### 1.2. Google Auth Platform: marca y público
 
-1. Menú → **APIs y servicios** → **Pantalla de consentimiento de OAuth**
-   (en la consola nueva se llama **Google Auth Platform** → **Branding**). Si te pide empezar, pulsa **Comenzar**.
-2. Rellena:
+Busca **Google Auth Platform** en la barra de arriba. El menú de la izquierda tiene: Descripción
+general, Información de la marca, Público, Clientes, Acceso a los datos...
+
+1. **Información de la marca** (si en vez del formulario sale **Comenzar**, púlsalo; es el mismo asistente):
    - Nombre de la app: `KB Teeth`
    - Correo de asistencia: el tuyo
-   - Tipo de usuarios / Audiencia: **Externo**
-   - Datos de contacto del desarrollador: el tuyo
-3. Guarda. No hace falta añadir permisos: solo se usan `openid`, `email` y `profile`, que no
-   necesitan verificación de Google.
-4. En **Audiencia**, pulsa **Publicar app** para pasarla a **En producción**.
-   Si la dejas en *Prueba*, solo podrán entrar las cuentas que añadas como usuarios de prueba (máximo 100).
+   - Público / tipo de usuarios: **Externo**
+   - Información de contacto: el tuyo
+   - Guarda. No hace falta tocar **Acceso a los datos**: solo se usan `openid`, `email` y
+     `profile`, que no necesitan verificación de Google.
+2. **Público** → **Publicar app** → confirmar. El estado pasa de *Prueba* a **En producción**.
+   Si la dejas en *Prueba*, solo podrán entrar las cuentas que añadas ahí como usuarios de prueba (máximo 100).
 
 ### 1.3. ID de cliente Android
 
-1. **APIs y servicios** → **Credenciales** (o **Google Auth Platform** → **Clientes**) →
-   **Crear credenciales** → **ID de cliente de OAuth**.
+1. **Clientes** → **Crear cliente** (o el botón **Crear cliente de OAuth** de Descripción general).
 2. Tipo de aplicación: **Android**.
 3. Rellena:
    - Nombre: `KB Teeth Android`
@@ -58,10 +58,10 @@ Si algún día cambias la clave de firma, crea otro ID Android con la SHA-1 nuev
 
 ### 1.4. ID de cliente web
 
-1. **Crear credenciales** → **ID de cliente de OAuth** otra vez.
+1. **Clientes** → **Crear cliente** otra vez.
 2. Tipo de aplicación: **Aplicación web**.
 3. Nombre: `KB Teeth servidor`. **No** añadas orígenes ni URIs de redirección.
-4. Crear y **copia el ID**, que tiene esta forma: `1234567890-abc...xyz.apps.googleusercontent.com`.
+4. Crear y **copia el ID** (luego lo ves en **Clientes**), que tiene esta forma: `1234567890-abc...xyz.apps.googleusercontent.com`.
    Ignora el "secreto del cliente": no se usa.
 
 Este ID va en dos sitios: en la app (`googleWebClientId`) y en el servidor (`GOOGLE_CLIENT_ID`).
@@ -180,7 +180,7 @@ sqlite3 ~/kbteeth/data/kbteeth.db ".backup ~/kbteeth/copia-$(date +%F).db"
 | "No hay ninguna cuenta de Google en este móvil" | Añade una cuenta en Ajustes del sistema → Cuentas. |
 | "No se pudo comprobar la cuenta de Google" | El `GOOGLE_CLIENT_ID` del servidor no es el mismo ID **web** que lleva la app, o se puso el ID Android por error. |
 | "Sin conexión con el servidor" | DNS, HTTPS o el contenedor caído: prueba el `curl` de `/healthz` desde fuera. |
-| Solo pueden entrar algunas cuentas | La pantalla de consentimiento sigue en modo *Prueba*: publícala (paso 1.2.4). |
+| Solo pueden entrar algunas cuentas | La app sigue en modo *Prueba*: **Público** → **Publicar app** (paso 1.2). |
 | El contenedor se reinicia con errores de permisos | La carpeta `data` no es del usuario 65534: `sudo chown 65534:65534 data`. |
 
 Logs del servidor: `docker logs -f kbteeth-api`.
