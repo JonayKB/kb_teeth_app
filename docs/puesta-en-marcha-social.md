@@ -7,7 +7,7 @@ y todo lo demás funciona igual.
 Hacen falta tres cosas:
 
 1. Dos **IDs de cliente OAuth** de Google (uno Android y uno web).
-2. El **servidor** (`backend/`) en marcha con HTTPS en `https://api.teeth.jonaykb.com`.
+2. El **servidor** (`backend/`) en marcha con HTTPS en `https://teeth-api.jonaykb.com`.
 3. El ID web en **`gradle.properties`**, y una versión nueva del APK.
 
 ---
@@ -85,9 +85,12 @@ En el proveedor del dominio `jonaykb.com`, crea un registro:
 
 | Tipo | Nombre | Valor               |
 | ---- | ------ | ------------------- |
-| A    | `api.teeth` | IP pública del servidor |
+| A    | `teeth-api` | IP pública del servidor |
 
-(Y otro `AAAA` si tiene IPv6). Si usas Cloudflare con el proxy activado, también sirve.
+(Y otro `AAAA` si tiene IPv6). En Cloudflare puede ir con el proxy activado (nube naranja), con
+el modo SSL en **Full (strict)**. El nombre tiene que ser de **un solo nivel** (`teeth-api`, no
+`api.teeth`): el certificado gratuito de Cloudflare solo cubre `*.jonaykb.com`, y con dos niveles la
+conexión HTTPS falla.
 
 ### 2.2. Arrancar la API
 
@@ -123,17 +126,17 @@ Android no deja usar HTTP sin cifrar, así que hace falta un proxy con certifica
 (saca y renueva el certificado solo), en `/etc/caddy/Caddyfile`:
 
 ```
-api.teeth.jonaykb.com {
+teeth-api.jonaykb.com {
 	reverse_proxy 127.0.0.1:8080
 }
 ```
 
 ```bash
 sudo systemctl reload caddy
-curl https://api.teeth.jonaykb.com/healthz   # → ok
+curl https://teeth-api.jonaykb.com/healthz   # → ok
 ```
 
-Con nginx o Traefik es lo mismo: HTTPS en `api.teeth.jonaykb.com` → `127.0.0.1:8080`.
+Con nginx o Traefik es lo mismo: HTTPS en `teeth-api.jonaykb.com` → `127.0.0.1:8080`.
 
 ### 2.4. Actualizar y copias de seguridad
 
@@ -152,7 +155,7 @@ sqlite3 ~/kbteeth/data/kbteeth.db ".backup ~/kbteeth/copia-$(date +%F).db"
 1. En `gradle.properties`, en la raíz del repo:
 
    ```properties
-   socialApiUrl=https://api.teeth.jonaykb.com
+   socialApiUrl=https://teeth-api.jonaykb.com
    googleWebClientId=TU_ID_WEB.apps.googleusercontent.com
    ```
 
@@ -164,7 +167,7 @@ sqlite3 ~/kbteeth/data/kbteeth.db ".backup ~/kbteeth/copia-$(date +%F).db"
 
 ## 4. Comprobar que todo funciona
 
-- [ ] `curl https://api.teeth.jonaykb.com/healthz` responde `ok`.
+- [ ] `curl https://teeth-api.jonaykb.com/healthz` responde `ok`.
 - [ ] En Amigos aparece **Entrar con Google** (y no "Aún no disponible").
 - [ ] Al entrar sale tu nombre arriba y tu código en **Ranking** → **Añadir amigos**.
 - [ ] Tus lavados de las últimas 2 semanas aparecen en tus puntos.

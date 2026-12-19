@@ -27,7 +27,7 @@ escanea la etiqueta NFC del baño.
   - `reminders/Notifier.kt`, `reminders/Receivers.kt`: notificaciones y broadcasts.
   - `reminders/BrushChange.kt`: aviso para cambiar el cepillo cada N días.
   - `reminders/Rinse.kt`: enjuague bucal (justo después o con aviso un rato después del lavado).
-  - `social/`: parte social opcional. `Social.kt` entra con la cuenta de Google (Credential Manager,
+  - `social/`: parte social opcional. `Social.kt` entra con la cuenta de Google (selector de Play Services,
     sin registro), guarda una cola de lavados y enjuagues y la sube al backend; `Api.kt` es el cliente HTTP.
   - `nfc/NfcTags.kt`: formato, lectura y escritura de la etiqueta.
   - `ui/`: pantallas Compose (Hoy, Historial, Ajustes, asistente inicial en `SetupScreen.kt`) y capas a pantalla completa (`Overlays.kt`:

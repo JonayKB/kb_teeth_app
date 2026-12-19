@@ -6,7 +6,7 @@ lavados y enjuagues que ya guarda en el móvil.
 
 - Go (solo la biblioteca estándar) + SQLite en Go puro (`modernc.org/sqlite`, sin cgo).
 - Imagen `scratch` de unos 15 MB que usa unos 4 MB de RAM en reposo. Un solo fichero `.db`.
-- No hay registro: se entra con la cuenta de Google del móvil (Credential Manager). El servidor
+- No hay registro: se entra con la cuenta de Google del móvil (selector de cuentas de Play Services). El servidor
   comprueba el ID token con las claves públicas de Google y crea la cuenta la primera vez.
 
 ## Puesta en marcha
@@ -50,7 +50,7 @@ docker run -d --name kbteeth-api --restart unless-stopped -p 127.0.0.1:8080:8080
 Escucha en HTTP en `127.0.0.1:8080`: ponle delante un proxy con HTTPS. Con Caddy basta con:
 
 ```
-api.teeth.jonaykb.com {
+teeth-api.jonaykb.com {
 	reverse_proxy 127.0.0.1:8080
 }
 ```
