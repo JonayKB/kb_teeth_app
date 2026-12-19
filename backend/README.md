@@ -11,6 +11,9 @@ lavados y enjuagues que ya guarda en el móvil.
 
 ## Puesta en marcha
 
+Guía completa paso a paso, con solución de problemas:
+[`docs/puesta-en-marcha-social.md`](../docs/puesta-en-marcha-social.md).
+
 ### 1. Google Cloud (una vez)
 
 En <https://console.cloud.google.com/> → *APIs y servicios*:

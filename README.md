@@ -86,7 +86,8 @@ Etiquetas recomendadas: **NTAG213** o **NTAG215**.
 ```
 
 La parte social necesita el backend (`backend/`, Docker) y un ID de cliente web de Google en
-`gradle.properties` (`googleWebClientId`). Ver [`backend/README.md`](backend/README.md).
+`gradle.properties` (`googleWebClientId`). Paso a paso en
+[`docs/puesta-en-marcha-social.md`](docs/puesta-en-marcha-social.md).
 
 ## Créditos
 
