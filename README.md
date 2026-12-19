@@ -49,7 +49,7 @@ Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`]
   para no quitar el flúor de la pasta). Solo tras el lavado de la noche o tras todos.
 - **Pantalla encendida** mientras dura el temporizador o el enjuague.
 - **Amigos** (opcional): se entra con la cuenta de Google del móvil, sin registro. Arriba se elige entre
-  *Clasificación* (semana o mes, con ligas Bronce, Plata, Oro y Diamante), *Retos* de 7 días contra un amigo,
+  *Ranking* (semana o mes, con ligas Bronce, Plata, Oro y Diamante), *Retos* de 7 días contra un amigo,
   *Grupos* con racha compartida y *Feed*. Desde la clasificación se puede avisar a un amigo que aún no se ha
   lavado. Cuenta más un lavado con etiqueta o QR que con el botón. Backend propio en [`backend/`](backend/README.md).
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).

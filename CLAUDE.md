@@ -37,7 +37,7 @@ escanea la etiqueta NFC del baño.
     - `BrushGuide.kt`: pasos de la guía de cepillado (ADA/NHS/Bass modificada), pausa y mapa de zonas.
     - `BrushPrep.kt`: animación de los segundos previos (coger el cepillo y ponerle pasta).
     - `Mouth3D.kt`: motor 3D mínimo propio (mallas, cámara, luz, orden de pintor) para la boca animada.
-    - `RinseGuide.kt`: cuenta atrás del enjuague. `SocialScreen.kt`: pestaña Amigos (Clasificación,
+    - `RinseGuide.kt`: cuenta atrás del enjuague. `SocialScreen.kt`: pestaña Amigos (Ranking,
       Retos, Grupos y Feed, elegidos arriba).
     - `Routine.kt`: editores de rutina (veces al día, modo, horarios) compartidos por Ajustes y el asistente.
     - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha (con comodín semanal) y estadísticas. `Feedback.kt`: vibración y sonido.

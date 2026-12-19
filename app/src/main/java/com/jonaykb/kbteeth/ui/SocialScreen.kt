@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
 /** Lanza una acción contra el servidor que devuelve un mensaje de éxito (o null). */
 private typealias Run = (suspend () -> String?) -> Unit
 
-private val SECTIONS = listOf("Clasificación", "Retos", "Grupos", "Feed")
+private val SECTIONS = listOf("Ranking", "Retos", "Grupos", "Feed")
 
 /** Resultado de cargar algo del servidor. */
 private data class Loaded<T>(val value: T? = null, val error: String? = null, val loading: Boolean = true)
@@ -282,7 +282,8 @@ private fun BoardSection(version: Int, run: Run, onSignedOut: () -> Unit) {
 private fun BoardRow(rank: Int, e: BoardEntry, onClick: () -> Unit) {
     val p = Kb.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !e.me, onClick = onClick),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !e.me, onClick = onClick)
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -306,7 +307,7 @@ private fun BoardRow(rank: Int, e: BoardEntry, onClick: () -> Unit) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text("${e.points}", style = MaterialTheme.typography.titleLarge, color = p.ink)
-            Text("puntos", style = MaterialTheme.typography.labelSmall, color = p.muted)
+            Text("puntos", style = MaterialTheme.typography.bodySmall, color = p.muted)
         }
     }
 }
@@ -381,7 +382,7 @@ private fun ChallengeCard(c: Challenge, run: Run, reload: () -> Unit) {
         if (c.status != "pending") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 ScoreSide("Tú", c.myDays, c.myPoints, Modifier.weight(1f), lead = c.myDays > c.theirDays)
-                Text("·", style = MaterialTheme.typography.headlineSmall, color = p.muted)
+                Text("vs", style = MaterialTheme.typography.titleMedium, color = p.muted)
                 ScoreSide(c.opponent.name, c.theirDays, c.theirPoints, Modifier.weight(1f), lead = c.theirDays > c.myDays)
             }
         }
@@ -418,7 +419,7 @@ private fun FriendPicker(friends: List<Friend>?, onDismiss: () -> Unit, onPick: 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when {
                     friends == null -> Text("Cargando...", color = p.muted)
-                    friends.isEmpty() -> Text("Primero añade amigos en Clasificación.", color = p.muted)
+                    friends.isEmpty() -> Text("Primero añade amigos en Ranking.", color = p.muted)
                     else -> friends.forEach { f ->
                         Text(
                             f.name,
