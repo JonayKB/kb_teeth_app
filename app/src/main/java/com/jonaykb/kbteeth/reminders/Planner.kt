@@ -41,10 +41,16 @@ object Planner {
         val am = context.getSystemService(AlarmManager::class.java)
         val info = am.nextAlarmClock
         val source = info?.showIntent?.creatorPackage
+        // Despertar de hoy ya cerrado (te lavaste o se dio por fallado): otra alarma ese mismo día
+        // (una siesta, un recordatorio) no es despertarse y no debe abrir otra "mañana" ni mover la noche.
+        val wokeAt = store.load(Kind.MORNING).doneFor
+        fun secondAlarm(t: Long) = wokeAt > 0 && t > wokeAt && logicalDay(t) == logicalDay(wokeAt)
         // El calendario también usa setAlarmClock para los avisos de eventos: eso no es despertarse.
-        val ignored = info != null && isCalendar(source)
+        val calendar = info != null && isCalendar(source)
+        val alarmAt = if (info != null && !calendar) correctAlarm(store, info.triggerTime, now) else null
+        val ignored = calendar || (alarmAt != null && secondAlarm(alarmAt))
         if (info != null && !ignored) {
-            val alarm = correctAlarm(store, info.triggerTime, now)
+            val alarm = alarmAt!!
             if (alarm > now && alarm - now <= 30 * 60 * MIN) {
                 val local = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(alarm), ZoneId.systemDefault())
                 val minute = local.hour * 60 + local.minute
@@ -57,7 +63,7 @@ object Planner {
         // Si un evento tapa la alarma de verdad, se supone que sonará como la última de ese mismo día
         // de la semana (o, si aún no se conoce, como la última alarma o el último despertar registrado).
         val zone = ZoneId.systemDefault()
-        val lastWake = store.load(Kind.MORNING).doneFor
+        val lastWake = wokeAt
         fun minuteFor(date: LocalDate): Int = when {
             !ignored -> store.fallbackWakeMin
             store.alarmMinFor(date.dayOfWeek.value) >= 0 -> store.alarmMinFor(date.dayOfWeek.value)
@@ -68,12 +74,16 @@ object Planner {
         }
         var date = LocalDate.now(zone)
         var candidate = ZonedDateTime.of(date, LocalTime.of(minuteFor(date) / 60, minuteFor(date) % 60), zone)
-        if (candidate.toInstant().toEpochMilli() <= now) {
+        if (candidate.toInstant().toEpochMilli() <= now || secondAlarm(candidate.toInstant().toEpochMilli())) {
             date = date.plusDays(1)
             candidate = ZonedDateTime.of(date, LocalTime.of(minuteFor(date) / 60, minuteFor(date) % 60), zone)
         }
         return Wake(candidate.toInstant().toEpochMilli(), false)
     }
+
+    /** Día al que pertenece un momento; cambia a las 4:00 (trasnochar sigue siendo el día anterior). */
+    private fun logicalDay(t: Long): LocalDate =
+        ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(t - 4 * 60 * MIN), ZoneId.systemDefault()).toLocalDate()
 
     private fun isCalendar(pkg: String?) = pkg != null && pkg.contains("calendar", ignoreCase = true)
 
@@ -165,6 +175,14 @@ object Planner {
                 if (s.at != 0L) Notifier.cancel(context, kind)
                 store.save(kind, ReminderState(doneFor = s.doneFor))
                 return@forEach
+            }
+            // Una "mañana" abierta por una segunda alarma del mismo día (versiones anteriores): se cierra.
+            if (kind == Kind.MORNING && s.at != 0L && s.doneFor > 0 && s.anchor > s.doneFor &&
+                logicalDay(s.anchor) == logicalDay(s.doneFor)
+            ) {
+                Notifier.cancel(context, kind)
+                s = s.copy(at = 0L, nags = 0)
+                store.save(kind, s)
             }
             val plan = planFor(store, kind, wake, now)
             // Ciclo en marcha (ya avisando, o ya pasó su alarma): se mantiene.
