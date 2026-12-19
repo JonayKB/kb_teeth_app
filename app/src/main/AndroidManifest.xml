@@ -49,6 +49,15 @@
                     android:host="brush"
                     android:scheme="kbteeth" />
             </intent-filter>
+            <!-- QR de un amigo leído con la cámara del sistema: abre Amigos y lo añade -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="friend"
+                    android:scheme="kbteeth" />
+            </intent-filter>
         </activity>
 
         <receiver

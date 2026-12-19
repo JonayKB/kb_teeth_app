@@ -160,7 +160,7 @@ private fun QrSection(store: Store, onChanged: () -> Unit) {
 
 /** QR dibujado módulo a módulo, sobre blanco para que se lea también en tema oscuro. */
 @Composable
-private fun QrImage(content: String, modifier: Modifier = Modifier) {
+internal fun QrImage(content: String, modifier: Modifier = Modifier) {
     val matrix = remember(content) { QrCodes.matrix(content) }
     Box(
         modifier.aspectRatio(1f).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(14.dp),

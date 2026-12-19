@@ -34,6 +34,17 @@ object QrCodes {
 
     fun content(token: String) = PREFIX + token
 
+    /** QR para añadir a alguien de amigo: `kbteeth://friend/<código>`. */
+    const val FRIEND_HOST = "friend"
+    private const val FRIEND_PREFIX = "$SCHEME://$FRIEND_HOST/"
+
+    fun friendContent(code: String) = FRIEND_PREFIX + code
+
+    /** Código de amigo de un texto leído, o null si no es un QR de amigo. */
+    fun readFriendCode(text: String?): String? =
+        text?.trim()?.takeIf { it.startsWith(FRIEND_PREFIX) }?.removePrefix(FRIEND_PREFIX)
+            ?.filter { it.isLetterOrDigit() }?.uppercase()?.takeIf { it.length == 8 }
+
     /** Clave de un texto leído, o null si no es un QR de la app. */
     fun readToken(text: String?): String? =
         text?.trim()?.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)?.takeIf { it.isNotBlank() }

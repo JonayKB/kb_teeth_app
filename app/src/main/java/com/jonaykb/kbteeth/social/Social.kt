@@ -24,6 +24,8 @@ import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.ReminderReceiver
 import com.jonaykb.kbteeth.social.Api.map
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,6 +72,9 @@ object Social {
     private val syncLock = Mutex()
 
     fun signedIn(store: Store) = store.socialToken != null
+
+    /** Código de amigo leído de un QR, pendiente de añadir al abrir la pestaña Amigos. */
+    var pendingFriend by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     // ---------- Cuenta ----------
 

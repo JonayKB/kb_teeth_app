@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jonaykb.kbteeth.data.Store
+import com.jonaykb.kbteeth.qr.QrCodes
 import com.jonaykb.kbteeth.social.Api
 import com.jonaykb.kbteeth.social.ApiError
 import com.jonaykb.kbteeth.social.BoardEntry
@@ -107,6 +108,8 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
     var notice by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var account by remember { mutableStateOf(false) }
+    /** Sube para volver a cargar la sección (p. ej. tras añadir un amigo desde un QR). */
+    var bump by remember { mutableIntStateOf(0) }
 
     /** Hace algo contra el servidor; enseña el mensaje que devuelve, o el error si falla. */
     val run: Run = { action ->
@@ -153,13 +156,21 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
                 }
             }
             else -> {
+                // QR de un amigo leído con la cámara: se añade solo.
+                LaunchedEffect(Social.pendingFriend) {
+                    val code = Social.pendingFriend ?: return@LaunchedEffect
+                    Social.pendingFriend = null
+                    section = 0
+                    run { "${Social.addFriend(context, code).name} ya está en tu lista".also { bump++ } }
+                }
                 Segmented(SECTIONS, section, { section = it; notice = null })
                 notice?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelLarge, color = if (ok) p.accent else p.warn) }
+                val key = version to bump
                 when (section) {
-                    0 -> BoardSection(version, run, signedOut)
-                    1 -> ChallengesSection(version, run, signedOut)
-                    2 -> GroupsSection(version, run, signedOut)
-                    else -> FeedSection(version, signedOut)
+                    0 -> BoardSection(key, run, signedOut)
+                    1 -> ChallengesSection(key, run, signedOut)
+                    2 -> GroupsSection(key, run, signedOut)
+                    else -> FeedSection(key, signedOut)
                 }
             }
         }
@@ -195,7 +206,7 @@ private fun SignInPanel(busy: Boolean, onSignIn: () -> Unit) {
 // ---------- Clasificación ----------
 
 @Composable
-private fun BoardSection(version: Int, run: Run, onSignedOut: () -> Unit) {
+private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
     val context = LocalContext.current
     val store = Store(context)
     val p = Kb.colors
@@ -203,6 +214,7 @@ private fun BoardSection(version: Int, run: Run, onSignedOut: () -> Unit) {
     val (board, reload) = rememberLoad(version, month, onSignedOut = onSignedOut) { Social.board(context, month) }
     var selected by remember { mutableStateOf<BoardEntry?>(null) }
     var code by remember { mutableStateOf("") }
+    var showQr by remember { mutableStateOf(false) }
 
     Segmented(listOf("Esta semana", "Este mes"), if (month) 1 else 0, { month = it == 1 })
     Panel {
@@ -238,6 +250,22 @@ private fun BoardSection(version: Int, run: Run, onSignedOut: () -> Unit) {
                 share(context, "Compite conmigo lavándote los dientes en KB Teeth. Mi código: ${store.socialCode}\nhttps://teeth.jonaykb.com")
             })
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GhostButton("Enseñar mi QR", { showQr = true }, Modifier.weight(1f))
+            GhostButton("Escanear QR", {
+                val activity = context.activity() ?: return@GhostButton
+                QrCodes.scan(
+                    activity,
+                    onResult = { text ->
+                        if (text == null) return@scan
+                        val friend = QrCodes.readFriendCode(text)
+                        if (friend == null) run { throw ApiError(0, "Ese QR no es de un amigo de KB Teeth") }
+                        else run { "${Social.addFriend(context, friend).name} ya está en tu lista".also { reload() } }
+                    },
+                    onError = { msg -> run { throw ApiError(0, msg) } },
+                )
+            }, Modifier.weight(1f))
+        }
         Hairline()
         CodeField(code, { code = it }, "Código de tu amigo")
         KbButton("Añadir", {
@@ -248,6 +276,24 @@ private fun BoardSection(version: Int, run: Run, onSignedOut: () -> Unit) {
                 "${f.name} ya está en tu lista"
             }
         }, enabled = code.isNotBlank())
+    }
+
+    if (showQr) {
+        AlertDialog(
+            onDismissRequest = { showQr = false },
+            containerColor = p.surface,
+            title = { Text("Tu QR de amigo", style = MaterialTheme.typography.headlineSmall, color = p.ink) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    QrImage(QrCodes.friendContent(store.socialCode), Modifier.fillMaxWidth())
+                    Text(
+                        "Que lo escanee desde Amigos, o con la cámara del móvil si ya tiene KB Teeth.",
+                        style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showQr = false }) { Text("Cerrar", color = p.muted) } },
+        )
     }
 
     selected?.let { e ->
@@ -331,7 +377,7 @@ private fun LeagueChip(league: String) {
 // ---------- Retos ----------
 
 @Composable
-private fun ChallengesSection(version: Int, run: Run, onSignedOut: () -> Unit) {
+private fun ChallengesSection(version: Any, run: Run, onSignedOut: () -> Unit) {
     val context = LocalContext.current
     val p = Kb.colors
     val (list, reload) = rememberLoad(version, onSignedOut = onSignedOut) { Social.challenges(context) }
@@ -438,7 +484,7 @@ private fun FriendPicker(friends: List<Friend>?, onDismiss: () -> Unit, onPick: 
 // ---------- Grupos ----------
 
 @Composable
-private fun GroupsSection(version: Int, run: Run, onSignedOut: () -> Unit) {
+private fun GroupsSection(version: Any, run: Run, onSignedOut: () -> Unit) {
     val context = LocalContext.current
     val p = Kb.colors
     val (groups, reload) = rememberLoad(version, onSignedOut = onSignedOut) { Social.groups(context) }
@@ -509,7 +555,7 @@ private fun GroupCard(g: Group, run: Run, reload: () -> Unit) {
 // ---------- Feed ----------
 
 @Composable
-private fun FeedSection(version: Int, onSignedOut: () -> Unit) {
+private fun FeedSection(version: Any, onSignedOut: () -> Unit) {
     val context = LocalContext.current
     val p = Kb.colors
     val (feed, _) = rememberLoad(version, onSignedOut = onSignedOut) { Social.feed(context) }
