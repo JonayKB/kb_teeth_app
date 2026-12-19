@@ -199,6 +199,7 @@ object Planner {
         scheduleTick(context, now + TICK_EVERY)
         BrushChange.check(context)
         Rinse.check(context)
+        com.jonaykb.kbteeth.social.Social.check(context)
         WeeklySummary.check(context)
         com.jonaykb.kbteeth.widget.TodayWidget.updateAll(context)
     }

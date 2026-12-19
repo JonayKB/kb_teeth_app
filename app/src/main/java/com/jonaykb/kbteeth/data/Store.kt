@@ -161,6 +161,32 @@ class Store(context: Context) {
         p.edit().putString("rinses", list.joinToString(",")).commit()
     }
 
+    // --- Social (ver social/Social.kt); todo es propio de este móvil y no va en la copia ---
+    /** Sesión con el backend (null = sin entrar). */
+    var socialToken: String?
+        get() = p.getString("socialToken", null)
+        set(v) { p.edit().putString("socialToken", v).commit() }
+    var socialName: String
+        get() = p.getString("socialName", "")!!
+        set(v) { p.edit().putString("socialName", v).commit() }
+    var socialCode: String
+        get() = p.getString("socialCode", "")!!
+        set(v) { p.edit().putString("socialCode", v).commit() }
+    var socialShareTimes: Boolean
+        get() = p.getBoolean("socialShareTimes", false)
+        set(v) { p.edit().putBoolean("socialShareTimes", v).commit() }
+    /** Eventos aún sin subir, en JSON. */
+    var socialOutbox: String
+        get() = p.getString("socialOutbox", "[]")!!
+        set(v) { p.edit().putString("socialOutbox", v).commit() }
+    var socialLastSync: Long
+        get() = p.getLong("socialLastSync", 0L)
+        set(v) { p.edit().putLong("socialLastSync", v).commit() }
+    /** Retos pendientes ya avisados (ids separados por ','). */
+    var socialSeenInvites: String
+        get() = p.getString("socialSeenInvites", "")!!
+        set(v) { p.edit().putString("socialSeenInvites", v).commit() }
+
     // --- Logros y resumen semanal ---
     /** Mayor hito de racha ya celebrado (ver ui/Milestones.kt). */
     var milestoneShown by int("milestoneShown", 0)

@@ -95,6 +95,20 @@ object Glyphs {
     val Flame by lazy {
         glyph("flame", "M12,21c-3.9,0 -6.5,-2.6 -6.5,-6.2c0,-3.6 3,-5.3 3.6,-9.3c2,1.2 3.4,3.4 3.4,5.5c0.9,-0.6 1.6,-1.7 1.8,-3c2,1.6 4.2,4 4.2,6.8c0,3.6 -2.6,6.2 -6.5,6.2z")
     }
+    /** Dos personas, para Amigos. */
+    val People by lazy {
+        glyph(
+            "people",
+            "M12.5,8 A3.5,3.5 0 1,1 5.5,8 A3.5,3.5 0 1,1 12.5,8 Z M2.5,19.5c0,-3.3 2.9,-5.5 6.5,-5.5s6.5,2.2 6.5,5.5",
+            "M15.5,4.9 A3.2,3.2 0 0,1 15.5,11.1 M17.5,14.4c2.3,0.7 4,2.5 4,5.1",
+        )
+    }
+    val Trophy by lazy {
+        glyph(
+            "trophy",
+            "M7,4h10v5a5,5 0 0,1 -10,0z M7,6H4.5v1.5a3,3 0 0,0 3,3 M17,6h2.5v1.5a3,3 0 0,1 -3,3 M12,14v3.5 M8.5,20.5h7 M9.5,17.5h5v3h-5z",
+        )
+    }
     /** Gota, para el enjuague bucal. */
     val Drop by lazy { glyph("drop", "M12,3.5c3,4 6,7.4 6,10.8a6,6 0 0,1 -12,0c0,-3.4 3,-6.8 6,-10.8z M9.2,14.5a2.8,2.8 0 0,0 2.3,2.6") }
     val Pause by lazy { glyph("pause", "M9,6v12 M15,6v12") }

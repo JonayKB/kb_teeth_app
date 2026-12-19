@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
     private val version = mutableIntStateOf(0)
     private val themeMode = mutableIntStateOf(0)
     private val overlay = mutableStateOf<Overlay?>(null)
+    /** Sube cada vez que hay que ir a la pestaña Amigos (desde una notificación). */
+    private val openSocial = mutableIntStateOf(0)
     private val write = mutableStateOf(WriteState(writing = false, message = null, ok = false))
     /** Aviso explicativo antes de mandar a una pantalla de ajustes del sistema. */
     private val prompt = mutableStateOf<PermissionPrompt?>(null)
@@ -137,6 +139,7 @@ class MainActivity : ComponentActivity() {
                         askNextPermission()
                     },
                     onRestartSetup = { setup.value = true },
+                    openSocial = openSocial.intValue,
                 )
             }
         }
@@ -179,6 +182,8 @@ class MainActivity : ComponentActivity() {
             action == ACTION_BRUSH_NOW -> { brushNow(); true }
             // Aviso de enjuague bucal.
             action == ACTION_RINSE_NOW -> { if (overlay.value == null) startRinse(); true }
+            // Avisos de amigos: se abre la pestaña Amigos.
+            action == ACTION_OPEN_SOCIAL -> { openSocial.intValue++; true }
             else -> false
         }
         if (handled) setIntent(Intent(this, MainActivity::class.java))
@@ -273,8 +278,8 @@ class MainActivity : ComponentActivity() {
         overlay.value = o
     }
 
-    private fun record() {
-        when (val r = Reminders.recordBrush(this)) {
+    private fun record(timer: Boolean = false) {
+        when (val r = Reminders.recordBrush(this, timer = timer)) {
             is Reminders.Result.Recorded -> {
                 val store = Store(this)
                 val stats = Stats.of(store)
@@ -334,7 +339,7 @@ class MainActivity : ComponentActivity() {
 
     private fun finishTimer() {
         clearTimer(Store(this))
-        record()
+        record(timer = true)
     }
 
     private fun cancelTimer() {
@@ -477,6 +482,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SCAN_QR = "com.jonaykb.kbteeth.SCAN_QR"
         const val ACTION_BRUSH_NOW = "com.jonaykb.kbteeth.BRUSH_NOW"
         const val ACTION_RINSE_NOW = "com.jonaykb.kbteeth.RINSE_NOW"
+        const val ACTION_OPEN_SOCIAL = "com.jonaykb.kbteeth.OPEN_SOCIAL"
         private const val TAG_DEBOUNCE_MS = 5_000L
         private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V

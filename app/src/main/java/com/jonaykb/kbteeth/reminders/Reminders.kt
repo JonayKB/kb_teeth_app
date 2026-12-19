@@ -41,7 +41,16 @@ object Reminders {
     }
 
     /** Registra un lavado (etiqueta NFC, QR, botón o registro de emergencia), respetando el tiempo de espera. */
-    fun recordBrush(context: Context, time: Long = System.currentTimeMillis()): Result {
+    /**
+     * @param timer se terminó el temporizador de 2 minutos (suma en la parte social).
+     * @param method cómo se comprobó, para la parte social (null = el método elegido).
+     */
+    fun recordBrush(
+        context: Context,
+        time: Long = System.currentTimeMillis(),
+        timer: Boolean = false,
+        method: String? = null,
+    ): Result {
         val store = Store(context)
         cooldownUntil(store, time)?.let { return Result.Cooldown(store.brushes().last(), it) }
         store.addBrush(time)
@@ -55,6 +64,7 @@ object Reminders {
                 conclude(store, kind, time)
                 Notifier.cancel(context, kind)
             }
+        com.jonaykb.kbteeth.social.Social.record(context, "brush", time, timer, method)
         Planner.replan(context)
         return Result.Recorded(time)
     }

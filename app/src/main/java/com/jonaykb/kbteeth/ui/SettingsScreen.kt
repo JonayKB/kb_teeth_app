@@ -481,7 +481,7 @@ private fun EmergencySection(method: Method, onChanged: () -> Unit) {
                     "Registrar",
                     enabled = phrase.trim() == EMERGENCY_PHRASE,
                     onClick = {
-                        result = when (val r = Reminders.recordBrush(context)) {
+                        result = when (val r = Reminders.recordBrush(context, method = "button")) {
                             is Reminders.Result.Recorded -> "Registrado a las ${formatTime(r.time)}."
                             is Reminders.Result.Cooldown -> "Espera: vuelve a contar a partir de ${fromLabel(r.until)}."
                         }

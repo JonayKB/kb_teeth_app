@@ -63,6 +63,7 @@ enum class PermissionPrompt(val title: String, val text: String) {
 private enum class Tab(val label: String, val glyph: () -> ImageVector) {
     HOME("Hoy", { Glyphs.Dial }),
     HISTORY("Historial", { Glyphs.Calendar }),
+    SOCIAL("Amigos", { Glyphs.People }),
     SETTINGS("Ajustes", { Glyphs.Sliders }),
 }
 
@@ -93,11 +94,13 @@ fun AppRoot(
     setup: Boolean,
     onFinishSetup: () -> Unit,
     onRestartSetup: () -> Unit,
+    openSocial: Int,
 ) {
     val p = Kb.colors
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
     val goTo: (Tab) -> Unit = { t -> scope.launch { pager.animateScrollToPage(t.ordinal, animationSpec = TabSpring) } }
+    androidx.compose.runtime.LaunchedEffect(openSocial) { if (openSocial > 0) goTo(Tab.SOCIAL) }
 
     if (prompt != null) {
         AlertDialog(
@@ -132,6 +135,7 @@ fun AppRoot(
                                 onScanQr = onScanQr, onBrushNow = onBrushNow,
                             )
                             Tab.HISTORY -> HistoryScreen(version)
+                            Tab.SOCIAL -> SocialScreen(version)
                             Tab.SETTINGS -> SettingsScreen(version, write, onStartWrite, onCancelWrite, onChanged, onThemeChange, onRestartSetup)
                         }
                     }

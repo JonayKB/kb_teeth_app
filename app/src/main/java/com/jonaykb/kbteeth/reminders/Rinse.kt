@@ -36,6 +36,7 @@ object Rinse {
     fun record(context: Context, time: Long = System.currentTimeMillis()) {
         val store = Store(context)
         store.addRinse(time)
+        com.jonaykb.kbteeth.social.Social.record(context, "rinse", time, method = "")
         store.rinseDueAt = 0L
         store.rinseStartedAt = 0L
         check(context)
