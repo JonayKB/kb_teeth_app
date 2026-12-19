@@ -8,15 +8,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.credentials.ClearCredentialStateRequest
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import android.content.IntentSender
+import com.google.android.gms.auth.api.identity.GetSignInIntentRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.jonaykb.kbteeth.BuildConfig
 import com.jonaykb.kbteeth.MainActivity
 import com.jonaykb.kbteeth.R
@@ -30,6 +26,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -78,27 +77,27 @@ object Social {
 
     // ---------- Cuenta ----------
 
-    /** Pide la cuenta de Google del móvil con Credential Manager y abre sesión en el servidor. */
-    suspend fun signIn(activity: android.app.Activity) {
-        val option = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
+    /**
+     * Primer paso para entrar: el selector de cuentas de Google de Play Services. Se lanza desde la
+     * pantalla y su resultado va a [finishSignIn].
+     */
+    suspend fun signInIntent(context: Context): IntentSender = suspendCancellableCoroutine { cont ->
+        val request = GetSignInIntentRequest.builder()
             .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
-            .setAutoSelectEnabled(true)
             .build()
-        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-        val credential = try {
-            CredentialManager.create(activity).getCredential(activity, request).credential
-        } catch (_: GetCredentialCancellationException) {
-            return
-        } catch (_: NoCredentialException) {
-            throw ApiError(0, "No hay ninguna cuenta de Google en este móvil")
-        } catch (e: GetCredentialException) {
-            throw ApiError(0, e.message ?: "No se pudo usar la cuenta de Google")
-        }
-        if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-            throw ApiError(0, "La cuenta elegida no es de Google")
-        }
-        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+        Identity.getSignInClient(context).getSignInIntent(request)
+            .addOnSuccessListener { cont.resume(it.intentSender) }
+            .addOnFailureListener { cont.resumeWithException(ApiError(0, googleError(it))) }
+    }
+
+    /** Lee la cuenta elegida y abre sesión en el servidor. No hace nada si se canceló. */
+    suspend fun finishSignIn(activity: android.app.Activity, data: Intent?) {
+        val idToken = try {
+            Identity.getSignInClient(activity).getSignInCredentialFromIntent(data).googleIdToken
+        } catch (e: ApiException) {
+            if (e.statusCode == CommonStatusCodes.CANCELED) return
+            throw ApiError(0, googleError(e))
+        } ?: throw ApiError(0, "Google no devolvió la cuenta")
         val res = Api.call("POST", "/v1/auth/google", null, Api.obj("idToken" to idToken))
         val store = Store(activity)
         store.socialToken = res.getString("token")
@@ -109,6 +108,12 @@ object Social {
         store.rinses().filter { it >= since }.forEach { enqueue(store, "rinse", it, "", false) }
         sync(activity.applicationContext)
         check(activity)
+    }
+
+    private fun googleError(e: Exception): String = when ((e as? ApiException)?.statusCode) {
+        CommonStatusCodes.NETWORK_ERROR -> "Sin conexión con Google"
+        CommonStatusCodes.DEVELOPER_ERROR -> "Esta versión de la app no está autorizada en Google"
+        else -> "No se pudo usar la cuenta de Google"
     }
 
     suspend fun signOut(context: Context) {
@@ -128,7 +133,7 @@ object Social {
         store.socialOutbox = "[]"
         store.socialSeenInvites = ""
         store.socialLastSync = 0L
-        runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
+        runCatching { Identity.getSignInClient(context).signOut() }
         check(context)
     }
 

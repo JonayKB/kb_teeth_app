@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,6 +129,13 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
         }
     }
     val signedOut = { signedIn = false }
+    val googlePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        run {
+            val activity = context.activity() ?: throw ApiError(0, "No se pudo abrir la cuenta de Google")
+            Social.finishSignIn(activity, result.data)
+            null
+        }
+    }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -148,12 +158,15 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.bodyMedium, color = p.muted,
                 )
             }
-            !signedIn -> SignInPanel(busy) {
-                run {
-                    val activity = context.activity() ?: throw ApiError(0, "No se pudo abrir la cuenta de Google")
-                    Social.signIn(activity)
-                    null
+            !signedIn -> {
+                SignInPanel(busy) {
+                    run {
+                        val request = IntentSenderRequest.Builder(Social.signInIntent(context)).build()
+                        googlePicker.launch(request)
+                        null
+                    }
                 }
+                notice?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelLarge, color = if (ok) p.accent else p.warn) }
             }
             else -> {
                 // QR de un amigo leído con la cámara: se añade solo.
