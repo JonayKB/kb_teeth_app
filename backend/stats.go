@@ -1,0 +1,204 @@
+package main
+
+import (
+	"database/sql"
+	"math"
+	"time"
+)
+
+const dayFmt = "2006-01-02"
+
+type user struct {
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Code       string `json:"code"`
+	Goal       int    `json:"goal"`
+	TZ         string `json:"tz"`
+	ShareTimes bool   `json:"shareTimes"`
+}
+
+func (u *user) loc() *time.Location {
+	if l, err := time.LoadLocation(u.TZ); err == nil {
+		return l
+	}
+	return time.UTC
+}
+
+func (u *user) today(now time.Time) string { return now.In(u.loc()).Format(dayFmt) }
+
+func (s *server) loadUser(id int64) (*user, error) {
+	u := &user{}
+	var share int
+	err := s.db.QueryRow(`SELECT id, name, code, goal, tz, share_times FROM users WHERE id = ?`, id).
+		Scan(&u.ID, &u.Name, &u.Code, &u.Goal, &u.TZ, &share)
+	u.ShareTimes = share == 1
+	return u, err
+}
+
+// --- Puntos ---
+//
+// Por lavado (hasta el objetivo del día): 10 si se comprobó con la etiqueta NFC o el QR, 5 si fue
+// con el botón; +2 si se terminó el temporizador. Se escala por 2/objetivo para que quien se lava
+// 1 o 3 veces al día compita en igualdad con quien se lava 2. Día completo: +5. Enjuague: +2 (uno al día).
+
+type brushEv struct {
+	Verified bool
+	Timer    bool
+}
+
+type dayStat struct {
+	Brushes []brushEv
+	Rinse   bool
+}
+
+func verifiedMethod(m string) bool { return m == "nfc" || m == "qr" }
+
+func complete(d dayStat, goal int) bool { return len(d.Brushes) >= goal }
+
+func dayPoints(d dayStat, goal int) float64 {
+	if goal < 1 {
+		goal = 1
+	}
+	pts := 0.0
+	for i, b := range d.Brushes {
+		if i >= goal {
+			break
+		}
+		p := 5.0
+		if b.Verified {
+			p = 10
+		}
+		if b.Timer {
+			p += 2
+		}
+		pts += p * 2 / float64(goal)
+	}
+	if complete(d, goal) {
+		pts += 5
+	}
+	if d.Rinse {
+		pts += 2
+	}
+	return pts
+}
+
+func sumPoints(days map[string]dayStat, goal int, from, to string) (points int, completeDays int) {
+	total := 0.0
+	for day, d := range days {
+		if day < from || day > to {
+			continue
+		}
+		total += dayPoints(d, goal)
+		if complete(d, goal) {
+			completeDays++
+		}
+	}
+	return int(math.Round(total)), completeDays
+}
+
+func addDays(day string, n int) string {
+	t, err := time.Parse(dayFmt, day)
+	if err != nil {
+		return day
+	}
+	return t.AddDate(0, 0, n).Format(dayFmt)
+}
+
+// Días completos seguidos hasta hoy. Si hoy aún no está completo, cuenta hasta ayer (el día no ha acabado).
+func streak(days map[string]dayStat, goal int, today string) int {
+	day := today
+	if !complete(days[day], goal) {
+		day = addDays(day, -1)
+	}
+	n := 0
+	for complete(days[day], goal) {
+		n++
+		day = addDays(day, -1)
+	}
+	return n
+}
+
+// Racha de grupo: días seguidos en que todos los miembros completaron el día. Cada miembro cuenta
+// desde el día en que entró; hoy solo cuenta si ya lo han completado todos.
+type memberDays struct {
+	Goal   int
+	Joined string
+	Days   map[string]dayStat
+}
+
+func groupStreak(members []memberDays, today, created string) int {
+	allDone := func(day string) bool {
+		any := false
+		for _, m := range members {
+			if day < m.Joined {
+				continue
+			}
+			any = true
+			if !complete(m.Days[day], m.Goal) {
+				return false
+			}
+		}
+		return any
+	}
+	day := today
+	if !allDone(day) {
+		day = addDays(day, -1)
+	}
+	n := 0
+	for day >= created && allDone(day) {
+		n++
+		day = addDays(day, -1)
+	}
+	return n
+}
+
+// Liga del mes según el porcentaje de días completos (no los puntos, para que sea justa
+// aunque se empiece a mitad de mes).
+func league(completeDays, elapsedDays int) string {
+	if elapsedDays <= 0 {
+		return "bronze"
+	}
+	r := float64(completeDays) / float64(elapsedDays)
+	switch {
+	case r >= 0.95:
+		return "diamond"
+	case r >= 0.8:
+		return "gold"
+	case r >= 0.5:
+		return "silver"
+	default:
+		return "bronze"
+	}
+}
+
+// Días (con lavados y enjuagues) de un usuario desde [from].
+func (s *server) loadDays(userID int64, from string) (map[string]dayStat, error) {
+	rows, err := s.db.Query(
+		`SELECT type, day, method, timer FROM events WHERE user_id = ? AND day >= ? ORDER BY at`, userID, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	days := map[string]dayStat{}
+	for rows.Next() {
+		var typ, day, method string
+		var timer int
+		if err := rows.Scan(&typ, &day, &method, &timer); err != nil {
+			return nil, err
+		}
+		d := days[day]
+		if typ == "rinse" {
+			d.Rinse = true
+		} else {
+			d.Brushes = append(d.Brushes, brushEv{Verified: verifiedMethod(method), Timer: timer == 1})
+		}
+		days[day] = d
+	}
+	return days, rows.Err()
+}
+
+func (s *server) lastBrush(userID int64) int64 {
+	var at sql.NullInt64
+	_ = s.db.QueryRow(`SELECT MAX(at) FROM events WHERE user_id = ? AND type = 'brush'`, userID).Scan(&at)
+	return at.Int64
+}
