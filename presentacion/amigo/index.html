@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Te han invitado a KB Teeth</title>
+  <meta name="description" content="Un amigo te reta a lavarte los dientes con KB Teeth. Instala la app y compite con él.">
+  <meta name="theme-color" content="#5BE0B3">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" href="../logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+
+  <!-- Vista previa al pegar el enlace en WhatsApp, Telegram... -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="KB Teeth">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Te reto a lavarte los dientes">
+  <meta property="og:description" content="Únete a mí en KB Teeth: ranking semanal, rachas y retos de 7 días.">
+  <meta property="og:image" content="https://teeth.jonaykb.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .invite { max-width: 560px; margin: 0 auto; padding: 48px 24px 64px; display: flex; flex-direction: column; gap: 22px; }
+    .invite .brand { align-self: flex-start; }
+    .invite h1 { font-size: clamp(38px, 9vw, 56px); line-height: 1; margin-top: 6px; }
+    .invite-code {
+      background: var(--surface); border-radius: var(--r); padding: 22px 26px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .invite-code strong { font-family: ui-monospace, monospace; font-size: 30px; letter-spacing: .06em; }
+    .invite-code button { font: inherit; cursor: pointer; background: none; }
+    .invite .btn { justify-content: center; }
+    .invite .install { margin-top: 4px; }
+    .invite .note { color: var(--muted); font-size: 15px; }
+    .invite [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-download" viewBox="0 0 24 24"><path d="M12,4v11 M7,10.5l5,5l5,-5 M5,19.5h14"/></symbol>
+    <symbol id="g-arrow" viewBox="0 0 24 24"><path d="M5,12h13 M13,7l5,5l-5,5"/></symbol>
+  </defs>
+</svg>
+
+<main class="invite">
+  <a class="brand" href="../">
+    <img class="brand-logo" src="../logo.svg" alt="" width="34" height="34">
+    KB Teeth
+  </a>
+
+  <div>
+    <p class="eyebrow">Invitación</p>
+    <h1>Te reto a lavarte los dientes.</h1>
+  </div>
+  <p class="lead">
+    Un amigo te ha invitado a competir en KB Teeth: ranking semanal, rachas de grupo
+    y retos de 7 días. Gana quien se lava de verdad.
+  </p>
+
+  <div class="invite-code" id="code-box" hidden>
+    <div>
+      <p class="eyebrow">Su código</p>
+      <strong id="code"></strong>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="copy" type="button">Copiar</button>
+  </div>
+
+  <a class="btn btn-accent btn-lg" id="open" href="#" hidden>
+    Abrir en KB Teeth <svg class="g"><use href="#g-arrow"/></svg>
+  </a>
+  <a class="btn btn-ink btn-lg" href="https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk">
+    <svg class="g"><use href="#g-download"/></svg> Descargar la app
+  </a>
+
+  <ol class="install">
+    <li><span>1</span><div><h3>Instala KB Teeth</h3><p>Descarga el APK. Android te pedirá permitir apps de origen desconocido.</p></div></li>
+    <li><span>2</span><div><h3>Entra en Amigos</h3><p>Con tu cuenta de Google, sin registros ni contraseñas.</p></div></li>
+    <li><span>3</span><div><h3>Vuelve a abrir este enlace</h3><p>El código de tu amigo aparecerá puesto: solo tienes que darle a Añadir amigo.</p></div></li>
+  </ol>
+  <p class="note">¿Ya tienes la app? Pulsa «Abrir en KB Teeth». <a href="../">Qué es KB Teeth</a></p>
+</main>
+
+<script>
+  // El código va en ?c=XXXXXXXX. Con la app instalada, Android abre este enlace directamente en ella
+  // (App Links); esta página es para quien aún no la tiene o lo abre desde el navegador.
+  const code = (new URLSearchParams(location.search).get("c") || "").replace(/[^0-9a-z]/gi, "").toUpperCase();
+  if (code.length === 8) {
+    document.getElementById("code").textContent = code.slice(0, 4) + " " + code.slice(4);
+    document.getElementById("code-box").hidden = false;
+    document.getElementById("copy").addEventListener("click", async (e) => {
+      try { await navigator.clipboard.writeText(code); e.target.textContent = "Copiado"; } catch (_) {}
+    });
+    if (/android/i.test(navigator.userAgent)) {
+      const apk = "https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk";
+      const open = document.getElementById("open");
+      // Si la app no está instalada, Chrome descarga el APK en su lugar.
+      open.href = "intent://friend/" + code + "#Intent;scheme=kbteeth;package=com.jonaykb.kbteeth;" +
+        "S.browser_fallback_url=" + encodeURIComponent(apk) + ";end";
+      open.hidden = false;
+    }
+  }
+</script>
+</body>
+</html>

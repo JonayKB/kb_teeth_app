@@ -58,6 +58,17 @@
                     android:host="friend"
                     android:scheme="kbteeth" />
             </intent-filter>
+            <!-- Enlace de invitación de un amigo: se abre directamente en la app (App Links,
+                 verificado con presentacion/.well-known/assetlinks.json). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="teeth.jonaykb.com"
+                    android:pathPrefix="/amigo" />
+            </intent-filter>
         </activity>
 
         <receiver

@@ -174,8 +174,7 @@ class MainActivity : ComponentActivity() {
         val action = intent?.action ?: return
         val handled = when {
             action == NfcAdapter.ACTION_NDEF_DISCOVERED -> { onTagScanned(NfcTags.readToken(intent)); true }
-            action == Intent.ACTION_VIEW && intent.data?.scheme == QrCodes.SCHEME &&
-                intent.data?.host == QrCodes.FRIEND_HOST -> {
+            action == Intent.ACTION_VIEW && QrCodes.readFriendCode(intent.dataString) != null -> {
                 com.jonaykb.kbteeth.social.Social.pendingFriend = QrCodes.readFriendCode(intent.dataString)
                 openSocial.intValue++
                 true

@@ -170,17 +170,32 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
                     }
                 }
                 notice?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelLarge, color = if (ok) p.accent else p.warn) }
+                Social.pendingFriend?.let {
+                    Text(
+                        "Te han invitado (código ${it.chunked(4).joinToString(" ")}). Entra y podrás añadirlo con un toque.",
+                        style = MaterialTheme.typography.bodyMedium, color = p.muted,
+                    )
+                }
             }
             else -> {
-                // QR de un amigo leído con la cámara: se añade solo.
-                LaunchedEffect(Social.pendingFriend) {
-                    val code = Social.pendingFriend ?: return@LaunchedEffect
-                    Social.pendingFriend = null
-                    section = 0
-                    run { "${Social.addFriend(context, code).name} ya está en tu lista".also { bump++ } }
-                }
                 Segmented(SECTIONS, section, { section = it; notice = null })
                 notice?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelLarge, color = if (ok) p.accent else p.warn) }
+                // Enlace o QR de invitación: el código queda puesto y solo falta confirmarlo.
+                Social.pendingFriend?.let { invite ->
+                    LaunchedEffect(invite) { section = 0 }
+                    InviteCard(
+                        invite,
+                        onAdd = {
+                            run {
+                                val f = Social.addFriend(context, invite)
+                                Social.pendingFriend = null
+                                bump++
+                                "${f.name} ya está en tu lista"
+                            }
+                        },
+                        onDismiss = { Social.pendingFriend = null },
+                    )
+                }
                 val key = version to bump
                 when (section) {
                     0 -> BoardSection(key, run, signedOut)
@@ -263,7 +278,7 @@ private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
                 )
             }
             KbButton("Compartir", {
-                share(context, "Compite conmigo lavándote los dientes en KB Teeth. Mi código: ${store.socialCode}\nhttps://teeth.jonaykb.com")
+                share(context, "Compite conmigo lavándote los dientes en KB Teeth: ${QrCodes.friendContent(store.socialCode)}")
             })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -655,6 +670,27 @@ private fun AccountDialog(store: Store, onDismiss: () -> Unit, run: Run) {
             TextButton(onClick = { if (confirmDelete) confirmDelete = false else onDismiss() }) { Text("Cancelar", color = p.muted) }
         },
     )
+}
+
+@Composable
+private fun InviteCard(code: String, onAdd: () -> Unit, onDismiss: () -> Unit) {
+    val p = Kb.colors
+    Panel {
+        SectionTitle(Glyphs.People, "Te han invitado")
+        Text(
+            "Añade a quien te ha enviado el enlace y empezad a competir.",
+            style = MaterialTheme.typography.bodyMedium, color = p.muted,
+        )
+        Eyebrow("Código de tu amigo")
+        Text(
+            code.chunked(4).joinToString(" "),
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace), color = p.ink,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            KbButton("Añadir amigo", onAdd, Modifier.weight(1f))
+            GhostButton("Ahora no", onDismiss, Modifier.weight(1f))
+        }
+    }
 }
 
 @Composable

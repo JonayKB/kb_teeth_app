@@ -38,12 +38,27 @@ object QrCodes {
     const val FRIEND_HOST = "friend"
     private const val FRIEND_PREFIX = "$SCHEME://$FRIEND_HOST/"
 
-    fun friendContent(code: String) = FRIEND_PREFIX + code
+    /** Web de invitación: abre la app si está instalada (App Links) y, si no, enseña cómo instalarla. */
+    const val INVITE_HOST = "teeth.jonaykb.com"
+    const val INVITE_PATH = "/amigo"
 
-    /** Código de amigo de un texto leído, o null si no es un QR de amigo. */
-    fun readFriendCode(text: String?): String? =
-        text?.trim()?.takeIf { it.startsWith(FRIEND_PREFIX) }?.removePrefix(FRIEND_PREFIX)
-            ?.filter { it.isLetterOrDigit() }?.uppercase()?.takeIf { it.length == 8 }
+    /** Enlace para invitar a un amigo; es también lo que lleva el QR de amigo. */
+    fun friendContent(code: String) = "https://$INVITE_HOST$INVITE_PATH/?c=$code"
+
+    /**
+     * Código de amigo de un texto leído (el enlace de invitación o el `kbteeth://friend/` de las
+     * versiones anteriores), o null si no es de un amigo.
+     */
+    fun readFriendCode(text: String?): String? {
+        val uri = runCatching { android.net.Uri.parse(text?.trim()) }.getOrNull() ?: return null
+        val raw = when {
+            uri.scheme == SCHEME && uri.host == FRIEND_HOST -> uri.path?.trim('/')
+            uri.scheme == "https" && uri.host == INVITE_HOST && uri.path.orEmpty().startsWith(INVITE_PATH) ->
+                uri.getQueryParameter("c")
+            else -> null
+        }
+        return raw?.filter { it.isLetterOrDigit() }?.uppercase()?.takeIf { it.length == 8 }
+    }
 
     /** Clave de un texto leído, o null si no es un QR de la app. */
     fun readToken(text: String?): String? =
