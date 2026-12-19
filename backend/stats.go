@@ -15,6 +15,7 @@ type user struct {
 	Goal       int    `json:"goal"`
 	TZ         string `json:"tz"`
 	ShareTimes bool   `json:"shareTimes"`
+	CreatedAt  int64  `json:"-"`
 }
 
 func (u *user) loc() *time.Location {
@@ -29,8 +30,8 @@ func (u *user) today(now time.Time) string { return now.In(u.loc()).Format(dayFm
 func (s *server) loadUser(id int64) (*user, error) {
 	u := &user{}
 	var share int
-	err := s.db.QueryRow(`SELECT id, name, code, goal, tz, share_times FROM users WHERE id = ?`, id).
-		Scan(&u.ID, &u.Name, &u.Code, &u.Goal, &u.TZ, &share)
+	err := s.db.QueryRow(`SELECT id, name, code, goal, tz, share_times, created_at FROM users WHERE id = ?`, id).
+		Scan(&u.ID, &u.Name, &u.Code, &u.Goal, &u.TZ, &share, &u.CreatedAt)
 	u.ShareTimes = share == 1
 	return u, err
 }

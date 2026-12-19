@@ -299,8 +299,17 @@ func (s *server) handleBoard(w http.ResponseWriter, r *http.Request, u *user) {
 		e := boardEntry{ID: id, Name: p.Name, Me: id == u.ID, Goal: p.Goal, Today: len(days[pToday].Brushes)}
 		e.Points, e.CompleteDays = sumPoints(days, p.Goal, from, pToday)
 		e.Streak = streak(days, p.Goal, pToday)
-		_, monthDone := sumPoints(days, p.Goal, monthStart, pToday)
-		elapsed := daysBetween(monthStart, pToday) + 1
+		// La liga cuenta desde el día 1, o desde que empezó a usarla si fue después: lo que pase
+		// antes entre crear la cuenta y el primer lavado subido (al entrar se suben 2 semanas).
+		start := time.UnixMilli(p.CreatedAt).In(p.loc()).Format(dayFmt)
+		for d := range days {
+			if d < start {
+				start = d
+			}
+		}
+		leagueFrom := max(monthStart, start)
+		_, monthDone := sumPoints(days, p.Goal, leagueFrom, pToday)
+		elapsed := daysBetween(leagueFrom, pToday) + 1
 		// Hoy solo cuenta si ya está completo: si no, el día aún no ha acabado.
 		if !complete(days[pToday], p.Goal) {
 			elapsed--
