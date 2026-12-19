@@ -149,6 +149,9 @@ fun AppRoot(
     }
 }
 
+/** Cuánto más ancha es la pestaña elegida que las demás (1 = el doble). */
+private const val WIDE = 1.4f
+
 private val TabSpring = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 
 /**
@@ -163,20 +166,30 @@ private fun BottomBar(pager: PagerState, onSelect: (Tab) -> Unit) {
     var rowWidth by remember { mutableIntStateOf(0) }
     var rowHeight by remember { mutableIntStateOf(0) }
     val count = Tab.entries.size
-    val slotPx = if (rowWidth == 0) 0f else (rowWidth - with(density) { gap.toPx() } * (count - 1)) / count
     val position = pager.currentPage + pager.currentPageOffsetFraction
     val target = pager.targetPage
+    // La pestaña elegida es más ancha (para que quepa su nombre) y el resto se reparte lo que queda.
+    // Los pesos siguen al pager, así que la anchura también acompaña al dedo.
+    fun near(i: Int) = 1f - abs(position - i).coerceIn(0f, 1f)
+    val weights = List(count) { 1f + WIDE * near(it) }
+    val gapPx = with(density) { gap.toPx() }
+    val free = if (rowWidth == 0) 0f else rowWidth - gapPx * (count - 1)
+    val slots = weights.map { free * it / weights.sum() }
+    val first = position.toInt().coerceIn(0, count - 1)
+    val frac = position - first
+    val pillX = (0 until first).sumOf { (slots[it] + gapPx).toDouble() }.toFloat() + frac * (slots[first] + gapPx)
+    val pillW = if (first + 1 < count) slots[first] + (slots[first + 1] - slots[first]) * frac else slots[first]
 
     Box(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)
             .shadow(18.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black, spotColor = Color.Black)
             .clip(RoundedCornerShape(32.dp)).background(p.surface).padding(6.dp),
     ) {
-        if (slotPx > 0f) {
+        if (free > 0f) {
             Box(
                 Modifier
-                    .offset { IntOffset((position * (slotPx + gap.toPx())).toInt(), 0) }
-                    .size(with(density) { slotPx.toDp() }, with(density) { rowHeight.toDp() })
+                    .offset { IntOffset(pillX.toInt(), 0) }
+                    .size(with(density) { pillW.toDp() }, with(density) { rowHeight.toDp() })
                     .clip(CircleShape).background(p.ink),
             )
         }
@@ -186,7 +199,7 @@ private fun BottomBar(pager: PagerState, onSelect: (Tab) -> Unit) {
                 val near = 1f - abs(position - t.ordinal).coerceIn(0f, 1f)
                 val fg = lerp(p.muted, p.bg, near)
                 Row(
-                    Modifier.weight(1f).clip(CircleShape)
+                    Modifier.weight(weights[t.ordinal]).clip(CircleShape)
                         .clickable(remember { MutableInteractionSource() }, indication = null) { onSelect(t) }
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -201,7 +214,10 @@ private fun BottomBar(pager: PagerState, onSelect: (Tab) -> Unit) {
                         enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
                         exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start),
                     ) {
-                        Text(t.label, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium, color = fg)
+                        Text(
+                            t.label, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium, color = fg,
+                            maxLines = 1, softWrap = false,
+                        )
                     }
                 }
             }
