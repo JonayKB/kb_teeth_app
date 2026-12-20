@@ -482,8 +482,7 @@ private fun ScoreChips() {
     @OptIn(ExperimentalLayoutApi::class)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            Triple(Glyphs.Tag, "Etiqueta o QR", "+10"),
-            Triple(Glyphs.Check, "Botón", "+5"),
+            Triple(Glyphs.Check, "Lavado", "+10"),
             Triple(Glyphs.Timer, "Temporizador", "+2"),
             Triple(Glyphs.Flame, "Día completo", "+5"),
         ).forEach { (glyph, label, pts) ->
