@@ -16,7 +16,7 @@ func days(spec map[string]int) map[string]dayStat {
 	for d, n := range spec {
 		var st dayStat
 		for i := 0; i < n; i++ {
-			st.Brushes = append(st.Brushes, brushEv{Verified: true})
+			st.Brushes = append(st.Brushes, brushEv{})
 		}
 		out[d] = st
 	}
@@ -38,16 +38,16 @@ func TestStreak(t *testing.T) {
 }
 
 func TestPointsAreFairAcrossGoals(t *testing.T) {
-	two := dayStat{Brushes: []brushEv{{Verified: true}, {Verified: true}}}
-	three := dayStat{Brushes: []brushEv{{Verified: true}, {Verified: true}, {Verified: true}}}
+	two := dayStat{Brushes: []brushEv{{}, {}}}
+	three := dayStat{Brushes: []brushEv{{}, {}, {}}}
 	if dayPoints(two, 2) != dayPoints(three, 3) {
 		t.Fatalf("un día completo vale lo mismo con 2 que con 3 lavados: %v %v", dayPoints(two, 2), dayPoints(three, 3))
 	}
-	button := dayStat{Brushes: []brushEv{{}, {}}}
-	if dayPoints(button, 2) >= dayPoints(two, 2) {
-		t.Fatal("lo comprobado con etiqueta vale más que el botón")
+	timer := dayStat{Brushes: []brushEv{{Timer: true}, {Timer: true}}}
+	if dayPoints(timer, 2) <= dayPoints(two, 2) {
+		t.Fatal("terminar el temporizador suma")
 	}
-	extra := dayStat{Brushes: []brushEv{{Verified: true}, {Verified: true}, {Verified: true}}}
+	extra := dayStat{Brushes: []brushEv{{}, {}, {}}}
 	if dayPoints(extra, 2) != dayPoints(two, 2) {
 		t.Fatal("los lavados por encima del objetivo no suman")
 	}

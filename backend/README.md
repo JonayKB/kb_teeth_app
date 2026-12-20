@@ -75,7 +75,7 @@ docker run --rm -v "$PWD":/src:z -w /src golang:1.24-alpine go test ./...
 
 ## Reglas
 
-- **Puntos por lavado** (hasta el objetivo del día): 10 con etiqueta NFC o QR, 5 con el botón,
+- **Puntos por lavado** (hasta el objetivo del día): 10, da igual si es con la etiqueta NFC, el QR o el botón;
   +2 si se terminó el temporizador, todo escalado por 2/objetivo, así que lavarse 1, 2 o 3 veces al
   día compite igual. **Día completo**: +5. **Enjuague**: +2 (uno al día).
 - **Anti-trampas**: como mucho 3 lavados al día, al menos 30 min entre dos, nada de más de 14 días

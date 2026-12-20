@@ -38,21 +38,18 @@ func (s *server) loadUser(id int64) (*user, error) {
 
 // --- Puntos ---
 //
-// Por lavado (hasta el objetivo del día): 10 si se comprobó con la etiqueta NFC o el QR, 5 si fue
-// con el botón; +2 si se terminó el temporizador. Se escala por 2/objetivo para que quien se lava
+// Por lavado (hasta el objetivo del día): 10, da igual si fue con la etiqueta NFC, el QR o el botón;
+// +2 si se terminó el temporizador. Se escala por 2/objetivo para que quien se lava
 // 1 o 3 veces al día compita en igualdad con quien se lava 2. Día completo: +5. Enjuague: +2 (uno al día).
 
 type brushEv struct {
-	Verified bool
-	Timer    bool
+	Timer bool
 }
 
 type dayStat struct {
 	Brushes []brushEv
 	Rinse   bool
 }
-
-func verifiedMethod(m string) bool { return m == "nfc" || m == "qr" }
 
 func complete(d dayStat, goal int) bool { return len(d.Brushes) >= goal }
 
@@ -65,10 +62,7 @@ func dayPoints(d dayStat, goal int) float64 {
 		if i >= goal {
 			break
 		}
-		p := 5.0
-		if b.Verified {
-			p = 10
-		}
+		p := 10.0
 		if b.Timer {
 			p += 2
 		}
@@ -191,7 +185,7 @@ func (s *server) loadDays(userID int64, from string) (map[string]dayStat, error)
 		if typ == "rinse" {
 			d.Rinse = true
 		} else {
-			d.Brushes = append(d.Brushes, brushEv{Verified: verifiedMethod(method), Timer: timer == 1})
+			d.Brushes = append(d.Brushes, brushEv{Timer: timer == 1})
 		}
 		days[day] = d
 	}
