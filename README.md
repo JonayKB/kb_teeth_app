@@ -12,6 +12,10 @@ App Android para acordarte de lavarte los dientes **2 veces al día**, aunque ca
   <img src="docs/screenshots/success_light.png" width="200" />
   <img src="docs/screenshots/settings_dark.png" width="200" />
 </p>
+<p>
+  <img src="docs/screenshots/friends_dark.png" width="200" />
+  <img src="docs/screenshots/friends_empty_light.png" width="200" />
+</p>
 
 Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`](presentacion/)).
 
