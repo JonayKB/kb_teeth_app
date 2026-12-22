@@ -25,14 +25,14 @@ func days(spec map[string]int) map[string]dayStat {
 
 func TestStreak(t *testing.T) {
 	d := days(map[string]int{"2026-12-15": 2, "2026-12-16": 2, "2026-12-17": 2, "2026-12-18": 1})
-	if got := streak(d, 2, "2026-12-18"); got != 3 {
+	if got := streak(d, 2, "2026-12-18", false); got != 3 {
 		t.Fatalf("hoy sin completar cuenta hasta ayer: %d", got)
 	}
 	d["2026-12-18"] = dayStat{Brushes: []brushEv{{}, {}}}
-	if got := streak(d, 2, "2026-12-18"); got != 4 {
+	if got := streak(d, 2, "2026-12-18", false); got != 4 {
 		t.Fatalf("hoy completo suma: %d", got)
 	}
-	if got := streak(d, 2, "2026-12-20"); got != 0 {
+	if got := streak(d, 2, "2026-12-20", false); got != 0 {
 		t.Fatalf("un día sin lavarse corta la racha: %d", got)
 	}
 }
@@ -192,5 +192,107 @@ func TestAPI(t *testing.T) {
 	}
 	if code := ana.do("GET", "/v1/me", nil, nil); code != 401 {
 		t.Fatalf("la sesión muere con la cuenta: %d", code)
+	}
+}
+
+func TestStreakJoker(t *testing.T) {
+	// El 18 sin completar queda tapado por el comodín (como en la app); el 13 ya no (menos de 7 días).
+	d := days(map[string]int{"2026-12-12": 2, "2026-12-14": 2, "2026-12-15": 2, "2026-12-16": 2, "2026-12-17": 2,
+		"2026-12-19": 2, "2026-12-20": 2, "2026-12-21": 1})
+	if got := streak(d, 2, "2026-12-21", true); got != 6 {
+		t.Fatalf("con comodín: %d", got)
+	}
+	if got := streak(d, 2, "2026-12-21", false); got != 2 {
+		t.Fatalf("sin comodín: %d", got)
+	}
+}
+
+// Lavarse a las 0:30 cuenta para el día anterior; la racha sale igual que en la app, también con
+// lavados de hace más de 2 semanas, y la copia de ajustes se recupera desde otro móvil.
+func TestLateNightAndBackup(t *testing.T) {
+	db, err := openDB(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	canary, _ := time.LoadLocation("Atlantic/Canary")
+	now := time.Date(2026, 12, 22, 0, 3, 0, 0, canary)
+	s := &server{db: db, google: newGoogleVerifier(nil), devAuth: true, now: func() time.Time { return now }}
+	ts := httptest.NewServer(s.routes())
+	defer ts.Close()
+
+	c, _ := login(t, ts.URL, "1", "Jonay")
+	c.do("PUT", "/v1/me", map[string]any{"tz": "Atlantic/Canary", "goal": 2, "jokers": true}, nil)
+	at := func(d, h, m int) int64 { return time.Date(2026, 12, d, h, m, 0, 0, canary).UnixMilli() }
+	evs := []map[string]any{}
+	for i, t := range []int64{
+		at(1, 9, 0), at(1, 22, 0), // hace 3 semanas
+		at(15, 10, 34), at(15, 22, 59), at(16, 7, 2), at(16, 23, 58), at(17, 14, 40), at(18, 0, 37),
+		at(19, 11, 49), at(19, 23, 54), at(20, 19, 13), at(21, 0, 29), at(21, 18, 9),
+	} {
+		evs = append(evs, map[string]any{"id": fmt.Sprintf("b%d", i), "type": "brush", "at": t, "method": "nfc"})
+	}
+	c.do("POST", "/v1/events", map[string]any{"events": evs}, nil)
+
+	var board struct{ Entries []boardEntry }
+	c.do("GET", "/v1/board?period=week", nil, &board)
+	if e := board.Entries[0]; e.Streak != 5 || e.Today != 1 {
+		t.Fatalf("racha 5 y hoy (aún el 21) 1/2: %+v", e)
+	}
+
+	var list struct{ Events []eventIn }
+	c.do("GET", "/v1/events", nil, &list)
+	if len(list.Events) != len(evs) {
+		t.Fatalf("se guarda todo el historial: %d", len(list.Events))
+	}
+
+	other, _ := login(t, ts.URL, "1", "Jonay")
+	req, _ := http.NewRequest("PUT", ts.URL+"/v1/backup", bytes.NewBufferString(`{"app":"kbteeth","format":1}`))
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	if resp, err := http.DefaultClient.Do(req); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("subir copia: %v %v", err, resp)
+	}
+	var b struct{ Data string }
+	other.do("GET", "/v1/backup", nil, &b)
+	if b.Data != `{"app":"kbteeth","format":1}` {
+		t.Fatalf("copia desde otro móvil: %q", b.Data)
+	}
+}
+
+// Un lavado guarda el huso horario donde se hizo: al viajar no cambia de día ni rompe la racha.
+func TestTravel(t *testing.T) {
+	db, err := openDB(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	madrid, _ := time.LoadLocation("Europe/Madrid")
+	ny, _ := time.LoadLocation("America/New_York")
+	now := time.Date(2026, 12, 21, 21, 0, 0, 0, ny)
+	s := &server{db: db, google: newGoogleVerifier(nil), devAuth: true, now: func() time.Time { return now }}
+	ts := httptest.NewServer(s.routes())
+	defer ts.Close()
+	c, _ := login(t, ts.URL, "1", "Ana")
+	c.do("PUT", "/v1/me", map[string]any{"tz": "Europe/Madrid", "goal": 2}, nil)
+	off := 3600
+	// El 20 en Madrid: 8:00 y 23:00. En Nueva York el de las 8:00 serían las 2:00 (día 19).
+	evs := []map[string]any{
+		{"id": "b1", "type": "brush", "at": time.Date(2026, 12, 20, 8, 0, 0, 0, madrid).UnixMilli(), "offset": off},
+		{"id": "b2", "type": "brush", "at": time.Date(2026, 12, 20, 23, 0, 0, 0, madrid).UnixMilli(), "offset": off},
+	}
+	c.do("POST", "/v1/events", map[string]any{"events": evs}, nil)
+	// Ya en Nueva York, se lava dos veces el 21.
+	c.do("PUT", "/v1/me", map[string]any{"tz": "America/New_York"}, nil)
+	c.do("POST", "/v1/events", map[string]any{"events": []map[string]any{
+		{"id": "b3", "type": "brush", "at": time.Date(2026, 12, 21, 8, 0, 0, 0, ny).UnixMilli(), "offset": -5 * 3600},
+		{"id": "b4", "type": "brush", "at": time.Date(2026, 12, 21, 20, 0, 0, 0, ny).UnixMilli(), "offset": -5 * 3600},
+	}}, nil)
+	var board struct{ Entries []boardEntry }
+	c.do("GET", "/v1/board?period=week", nil, &board)
+	if e := board.Entries[0]; e.Streak != 2 || e.Today != 2 {
+		t.Fatalf("el 20 sigue completo tras el viaje: %+v", e)
+	}
+	var list struct{ Events []eventIn }
+	c.do("GET", "/v1/events", nil, &list)
+	if list.Events[0].Offset == nil || *list.Events[0].Offset != off {
+		t.Fatalf("se devuelve el desfase: %+v", list.Events[0])
 	}
 }

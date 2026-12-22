@@ -78,10 +78,18 @@ docker run --rm -v "$PWD":/src:z -w /src golang:1.24-alpine go test ./...
 - **Puntos por lavado** (hasta el objetivo del día): 10, da igual si es con la etiqueta NFC, el QR o el botón;
   +2 si se terminó el temporizador, todo escalado por 2/objetivo, así que lavarse 1, 2 o 3 veces al
   día compite igual. **Día completo**: +5. **Enjuague**: +2 (uno al día).
-- **Anti-trampas**: como mucho 3 lavados al día, al menos 30 min entre dos, nada de más de 14 días
-  atrás ni del futuro. Los ids de los eventos los pone la app (`b<hora>`, `r<hora>`), así que
+- **Día**: como en la app, acaba a las 4:00 (hora del usuario): lavarse a las 0:30 cuenta para el día
+  anterior. Cada evento lleva el desfase horario (`offset`, en segundos) del móvil al hacerlo y cuenta
+  en su día de allí: al viajar a otro huso no se mueve ningún día ni se rompe la racha. Los eventos
+  antiguos sin `offset` usan la zona del usuario.
+- **Anti-trampas**: como mucho 3 lavados al día, al menos 30 min entre dos, nada de más de 400 días
+  atrás (la app sube todo su historial al entrar) ni del futuro. Los ids de los eventos los pone la app (`b<hora>`, `r<hora>`), así que
   reenviar no duplica nada.
-- **Racha**: días completos seguidos; hoy cuenta en cuanto se completa.
+- **Racha**: días completos seguidos; hoy cuenta en cuanto se completa. Con el comodín activado en la
+  app (`jokers`), un día sin completar cada 7 no la corta si el anterior está completo, igual que en la app.
+- **Copia de seguridad**: todos los lavados y enjuagues quedan en la cuenta y `GET /v1/events` los
+  devuelve para juntarlos con los de otro móvil; `PUT /v1/backup` guarda los ajustes (el mismo JSON
+  que la app exporta a un fichero, hasta 200 KiB) y un móvil recién instalado los recupera al entrar.
 - **Liga del mes**: según el porcentaje de días completos: Bronce, Plata (≥ 50 %), Oro (≥ 80 %) y
   Diamante (≥ 95 %).
 - **Grupos** (hasta 20): la racha sube cada día que todos completan, contando a cada uno desde que entró.
@@ -99,9 +107,11 @@ Todas en JSON, con `Authorization: Bearer <token>` salvo el login.
 | Método y ruta                         | Qué hace                                          |
 | ------------------------------------- | ------------------------------------------------- |
 | `POST /v1/auth/google` `{idToken}`    | Entra (crea la cuenta la primera vez) → `{token, user}` |
-| `GET/PUT/DELETE /v1/me`               | Perfil (`name`, `goal`, `tz`, `shareTimes`) / borrar cuenta |
+| `GET/PUT/DELETE /v1/me`               | Perfil (`name`, `goal`, `tz`, `shareTimes`, `jokers`) / borrar cuenta |
 | `POST /v1/logout`                     | Cierra esta sesión                                |
 | `POST /v1/events` `{events:[…]}`      | Sube lavados y enjuagues → `{accepted:[ids]}`     |
+| `GET /v1/events`                      | Todos tus lavados y enjuagues → `{events:[…]}`    |
+| `GET/PUT /v1/backup`                  | Copia de ajustes → `{data, updatedAt}`            |
 | `GET /v1/board?period=week\|month`    | Clasificación contigo y tus amigos                |
 | `GET/POST /v1/friends`, `DELETE /v1/friends/{id}` | Amigos por código                     |
 | `GET/POST /v1/groups`, `POST /v1/groups/join`, `DELETE /v1/groups/{id}` | Grupos          |

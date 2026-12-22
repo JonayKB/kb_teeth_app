@@ -9,13 +9,14 @@ import (
 )
 
 const (
-	maxPast        = 14 * 24 * time.Hour // eventos más antiguos no cuentan (evita inflar el pasado)
+	maxPast        = historyDays * 24 * time.Hour // al entrar se sube todo el historial (copia de seguridad)
 	maxFuture      = 10 * time.Minute
 	minBrushGap    = 30 * time.Minute // la espera mínima que permite la app entre lavados
 	maxBrushPerDay = 3
 	maxGroupSize   = 20
 	challengeDays  = 7
 	historyDays    = 400
+	feedPast       = 14 * 24 * time.Hour
 )
 
 var streakMilestones = []int{7, 14, 30, 60, 100, 200, 365}
@@ -30,6 +31,7 @@ func (s *server) handleUpdateMe(w http.ResponseWriter, r *http.Request, u *user)
 		Goal       *int    `json:"goal"`
 		TZ         *string `json:"tz"`
 		ShareTimes *bool   `json:"shareTimes"`
+		Jokers     *bool   `json:"jokers"`
 	}
 	if err := decode(r, &req); err != nil {
 		fail(w, http.StatusBadRequest, "petición no válida")
@@ -43,19 +45,27 @@ func (s *server) handleUpdateMe(w http.ResponseWriter, r *http.Request, u *user)
 	if req.Goal != nil && *req.Goal >= 1 && *req.Goal <= 3 {
 		u.Goal = *req.Goal
 	}
-	if req.TZ != nil {
+	tzChanged := false
+	if req.TZ != nil && *req.TZ != u.TZ {
 		if _, err := time.LoadLocation(*req.TZ); err == nil {
 			u.TZ = *req.TZ
+			tzChanged = true
 		}
 	}
 	if req.ShareTimes != nil {
 		u.ShareTimes = *req.ShareTimes
 	}
-	_, err := s.db.Exec(`UPDATE users SET name = ?, goal = ?, tz = ?, share_times = ? WHERE id = ?`,
-		u.Name, u.Goal, u.TZ, b2i(u.ShareTimes), u.ID)
+	if req.Jokers != nil {
+		u.Jokers = *req.Jokers
+	}
+	_, err := s.db.Exec(`UPDATE users SET name = ?, goal = ?, tz = ?, share_times = ?, jokers = ? WHERE id = ?`,
+		u.Name, u.Goal, u.TZ, b2i(u.ShareTimes), b2i(u.Jokers), u.ID)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "no se pudo guardar")
 		return
+	}
+	if tzChanged {
+		_ = redoDays(s.db, u.ID)
 	}
 	reply(w, u)
 }
@@ -77,6 +87,17 @@ type eventIn struct {
 	At     int64  `json:"at"`
 	Method string `json:"method"`
 	Timer  bool   `json:"timer"`
+	// Desfase horario (segundos) del móvil al hacerlo. Si falta, se usa la zona del usuario.
+	Offset *int `json:"offset"`
+}
+
+// Día al que pertenece un evento: en el huso horario donde se hizo, si se conoce.
+func (u *user) eventDay(e eventIn) string {
+	at := time.UnixMilli(e.At)
+	if e.Offset != nil && *e.Offset >= -18*3600 && *e.Offset <= 18*3600 {
+		return dayIn(at, time.FixedZone("", *e.Offset))
+	}
+	return u.dayOf(at)
 }
 
 func (s *server) handleEvents(w http.ResponseWriter, r *http.Request, u *user) {
@@ -98,7 +119,7 @@ func (s *server) handleEvents(w http.ResponseWriter, r *http.Request, u *user) {
 		}
 		done = append(done, e.ID)
 		if s.acceptEvent(u, e, now) && e.Type == "brush" {
-			touched[time.UnixMilli(e.At).In(u.loc()).Format(dayFmt)] = true
+			touched[u.eventDay(e)] = true
 		}
 	}
 	if touched[u.today(now)] {
@@ -121,7 +142,7 @@ func (s *server) acceptEvent(u *user, e eventIn, now time.Time) bool {
 	default:
 		method = "button"
 	}
-	day := at.In(u.loc()).Format(dayFmt)
+	day := u.eventDay(e)
 	if e.Type == "brush" {
 		var sameDay, near int
 		_ = s.db.QueryRow(`SELECT COUNT(*) FROM events WHERE user_id = ? AND type = 'brush' AND day = ?`, u.ID, day).Scan(&sameDay)
@@ -132,8 +153,12 @@ func (s *server) acceptEvent(u *user, e eventIn, now time.Time) bool {
 			return false
 		}
 	}
-	res, err := s.db.Exec(`INSERT OR IGNORE INTO events (user_id, id, type, at, day, method, timer) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		u.ID, e.ID, e.Type, e.At, day, method, b2i(e.Timer))
+	var offset any
+	if e.Offset != nil {
+		offset = *e.Offset
+	}
+	res, err := s.db.Exec(`INSERT OR IGNORE INTO events (user_id, id, type, at, day, method, timer, tz_offset) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.ID, e.ID, e.Type, e.At, day, method, b2i(e.Timer), offset)
 	if err != nil {
 		return false
 	}
@@ -149,7 +174,7 @@ func (s *server) afterBrush(u *user, now time.Time) {
 		return
 	}
 	s.addFeed(u.ID, "day_complete", 0, today, now)
-	st := streak(days, u.Goal, today)
+	st := streak(days, u.Goal, today, u.Jokers)
 	for _, m := range streakMilestones {
 		if st == m {
 			s.addFeed(u.ID, "streak", int64(m), today, now)
@@ -265,7 +290,8 @@ type boardEntry struct {
 
 func (s *server) handleBoard(w http.ResponseWriter, r *http.Request, u *user) {
 	now := s.now()
-	local := now.In(u.loc())
+	// Hasta las 4:00 sigue siendo el día anterior (también para saber en qué semana o mes estamos).
+	local := now.In(u.loc()).Add(-dayCutoff)
 	today := local.Format(dayFmt)
 	monthStart := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, local.Location()).Format(dayFmt)
 	from := monthStart
@@ -298,7 +324,7 @@ func (s *server) handleBoard(w http.ResponseWriter, r *http.Request, u *user) {
 		}
 		e := boardEntry{ID: id, Name: p.Name, Me: id == u.ID, Goal: p.Goal, Today: len(days[pToday].Brushes)}
 		e.Points, e.CompleteDays = sumPoints(days, p.Goal, from, pToday)
-		e.Streak = streak(days, p.Goal, pToday)
+		e.Streak = streak(days, p.Goal, pToday, p.Jokers)
 		// La liga cuenta desde el día 1, o desde que empezó a usarla si fue después: lo que pase
 		// antes entre crear la cuenta y el primer lavado subido (al entrar se suben 2 semanas).
 		start := time.UnixMilli(p.CreatedAt).In(p.loc()).Format(dayFmt)
@@ -699,7 +725,7 @@ func (s *server) handleFeed(w http.ResponseWriter, _ *http.Request, u *user) {
 	}
 	rows, err := s.db.Query(`SELECT f.id, f.user_id, u.name, f.kind, f.value, f.at FROM feed f JOIN users u ON u.id = f.user_id
 		WHERE (f.user_id = ? OR f.user_id IN (SELECT b FROM friends WHERE a = ?)) AND f.at > ?
-		ORDER BY f.at DESC LIMIT 80`, u.ID, u.ID, s.now().Add(-maxPast).UnixMilli())
+		ORDER BY f.at DESC LIMIT 80`, u.ID, u.ID, s.now().Add(-feedPast).UnixMilli())
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "error")
 		return

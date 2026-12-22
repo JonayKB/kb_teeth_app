@@ -15,8 +15,12 @@ type user struct {
 	Goal       int    `json:"goal"`
 	TZ         string `json:"tz"`
 	ShareTimes bool   `json:"shareTimes"`
+	Jokers     bool   `json:"jokers"`
 	CreatedAt  int64  `json:"-"`
 }
+
+// Como en la app, el día acaba a las 4:00: lavarse a las 0:30 cuenta para el día anterior.
+const dayCutoff = 4 * time.Hour
 
 func (u *user) loc() *time.Location {
 	if l, err := time.LoadLocation(u.TZ); err == nil {
@@ -25,14 +29,20 @@ func (u *user) loc() *time.Location {
 	return time.UTC
 }
 
-func (u *user) today(now time.Time) string { return now.In(u.loc()).Format(dayFmt) }
+// Día (lógico) al que pertenece un momento: hasta las 4:00 sigue siendo el día anterior.
+func (u *user) dayOf(t time.Time) string { return dayIn(t, u.loc()) }
+
+func dayIn(t time.Time, loc *time.Location) string { return t.In(loc).Add(-dayCutoff).Format(dayFmt) }
+
+func (u *user) today(now time.Time) string { return u.dayOf(now) }
 
 func (s *server) loadUser(id int64) (*user, error) {
 	u := &user{}
-	var share int
-	err := s.db.QueryRow(`SELECT id, name, code, goal, tz, share_times, created_at FROM users WHERE id = ?`, id).
-		Scan(&u.ID, &u.Name, &u.Code, &u.Goal, &u.TZ, &share, &u.CreatedAt)
+	var share, jokers int
+	err := s.db.QueryRow(`SELECT id, name, code, goal, tz, share_times, jokers, created_at FROM users WHERE id = ?`, id).
+		Scan(&u.ID, &u.Name, &u.Code, &u.Goal, &u.TZ, &share, &jokers, &u.CreatedAt)
 	u.ShareTimes = share == 1
+	u.Jokers = jokers == 1
 	return u, err
 }
 
@@ -100,18 +110,32 @@ func addDays(day string, n int) string {
 }
 
 // Días completos seguidos hasta hoy. Si hoy aún no está completo, cuenta hasta ayer (el día no ha acabado).
-func streak(days map[string]dayStat, goal int, today string) int {
+//
+// Con [jokers], igual que en la app: un día sin completar cada 7 no corta la racha (no suma), siempre
+// que el día anterior a él esté completo.
+func streak(days map[string]dayStat, goal int, today string, jokers bool) int {
 	day := today
 	if !complete(days[day], goal) {
 		day = addDays(day, -1)
 	}
 	n := 0
-	for complete(days[day], goal) {
-		n++
+	lastJoker := ""
+	for {
+		if complete(days[day], goal) {
+			n++
+		} else {
+			free := lastJoker == "" || daysBetween(day, lastJoker) >= jokerEvery
+			if !jokers || !free || !complete(days[addDays(day, -1)], goal) {
+				break
+			}
+			lastJoker = day
+		}
 		day = addDays(day, -1)
 	}
 	return n
 }
+
+const jokerEvery = 7
 
 // Racha de grupo: días seguidos en que todos los miembros completaron el día. Cada miembro cuenta
 // desde el día en que entró; hoy solo cuenta si ya lo han completado todos.
