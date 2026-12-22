@@ -34,8 +34,12 @@ android {
     }
 
     buildTypes {
+        // La que se publica: sin depuración, Android compila el código de verdad y las pantallas no dan
+        // tirones la primera vez que se abren (en debug, abrir Historial tardaba ~300 ms en un fotograma).
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
     }

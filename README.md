@@ -86,7 +86,7 @@ Etiquetas recomendadas: **NTAG213** o **NTAG215**.
 ## Desarrollo
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
 La parte social necesita el backend (`backend/`, Docker) y un ID de cliente web de Google en
