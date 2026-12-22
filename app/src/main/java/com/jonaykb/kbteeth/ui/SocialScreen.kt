@@ -53,7 +53,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jonaykb.kbteeth.R
 import com.jonaykb.kbteeth.data.Store
+import com.jonaykb.kbteeth.plural
+import com.jonaykb.kbteeth.str
 import com.jonaykb.kbteeth.qr.QrCodes
 import com.jonaykb.kbteeth.social.Api
 import com.jonaykb.kbteeth.social.ApiError
@@ -68,7 +71,9 @@ import kotlinx.coroutines.launch
 /** Lanza una acción contra el servidor que devuelve un mensaje de éxito (o null). */
 private typealias Run = (suspend () -> String?) -> Unit
 
-private val SECTIONS = listOf("Ranking", "Retos", "Grupos", "Feed")
+private val SECTIONS get() = listOf(
+    str(R.string.social_tab_ranking), str(R.string.social_tab_challenges), str(R.string.social_tab_groups), str(R.string.social_tab_feed),
+)
 
 /** Resultado de cargar algo del servidor. */
 private data class Loaded<T>(val value: T? = null, val error: String? = null, val loading: Boolean = true)
@@ -131,7 +136,7 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
             try {
                 notice = action()?.let { it to true }
             } catch (e: ApiError) {
-                notice = (e.message ?: "Error") to false
+                notice = (e.message ?: str(R.string.common_error)) to false
             }
             busy = false
             signedIn = Social.signedIn(store)
@@ -140,9 +145,8 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
     val signedOut = { signedIn = false }
     val googlePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         run {
-            val activity = context.activity() ?: throw ApiError(0, "No se pudo abrir la cuenta de Google")
+            val activity = context.activity() ?: throw ApiError(0, str(R.string.social_google_open_failed))
             Social.finishSignIn(activity, result.data)
-            null
         }
     }
 
@@ -153,17 +157,17 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Eyebrow(if (signedIn) store.socialName.ifBlank { "Compite con tus amigos" } else "Compite con tus amigos")
-                Text("Amigos", style = MaterialTheme.typography.headlineLarge, color = p.ink)
+                Eyebrow(if (signedIn) store.socialName.ifBlank { str(R.string.social_eyebrow) } else str(R.string.social_eyebrow))
+                Text(str(R.string.social_title), style = MaterialTheme.typography.headlineLarge, color = p.ink)
             }
-            if (signedIn) GhostButton("Cuenta", { account = true })
+            if (signedIn) GhostButton(str(R.string.social_account), { account = true })
         }
 
         when {
             !Api.configured -> Panel {
-                SectionTitle(Glyphs.People, "Aún no disponible")
+                SectionTitle(Glyphs.People, str(R.string.social_unavailable_title))
                 Text(
-                    "Esta versión no tiene servidor configurado para la parte social. Todo lo demás funciona igual.",
+                    str(R.string.social_unavailable_text),
                     style = MaterialTheme.typography.bodyMedium, color = p.muted,
                 )
             }
@@ -178,7 +182,7 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
                 notice?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelLarge, color = if (ok) p.accent else p.warn) }
                 Social.pendingFriend?.let {
                     Text(
-                        "Te han invitado (código ${it.chunked(4).joinToString(" ")}). Entra y podrás añadirlo con un toque.",
+                        str(R.string.social_invited_signed_out, it.chunked(4).joinToString(" ")),
                         style = MaterialTheme.typography.bodyMedium, color = p.muted,
                     )
                 }
@@ -196,7 +200,7 @@ fun SocialScreen(version: Int, modifier: Modifier = Modifier) {
                                 val f = Social.addFriend(context, invite)
                                 Social.pendingFriend = null
                                 bump++
-                                "${f.name} ya está en tu lista"
+                                str(R.string.social_friend_added, f.name)
                             }
                         },
                         onDismiss = { Social.pendingFriend = null },
@@ -223,22 +227,23 @@ private fun SignInPanel(busy: Boolean, onSignIn: () -> Unit) {
     Panel(padding = 22.dp) {
         Podium()
         Spacer(Modifier.height(4.dp))
-        Text("Lávate los dientes con tus amigos", style = MaterialTheme.typography.headlineSmall, color = p.ink)
+        Text(str(R.string.signin_title), style = MaterialTheme.typography.headlineSmall, color = p.ink)
         Text(
-            "Cada lavado suma puntos. Gana quien se lava de verdad.",
+            str(R.string.signin_text),
             style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
         Spacer(Modifier.height(2.dp))
-        Perk(Glyphs.Trophy, p.accent, "Ranking semanal", "Y ligas cada mes, de Bronce a Diamante")
-        Perk(Glyphs.Flame, p.warn, "Rachas de grupo", "Con tu familia o tu piso: si uno falla, se corta")
-        Perk(Glyphs.People, p.night, "Retos de 7 días", "Uno contra uno, gana quien complete más días")
+        Perk(Glyphs.Trophy, p.accent, str(R.string.perk_ranking), str(R.string.perk_ranking_text))
+        Perk(Glyphs.Flame, p.warn, str(R.string.perk_groups), str(R.string.perk_groups_text))
+        Perk(Glyphs.People, p.night, str(R.string.perk_challenges), str(R.string.perk_challenges_text))
+        Perk(Glyphs.Archive, p.noon, str(R.string.perk_backup), str(R.string.perk_backup_text))
         Spacer(Modifier.height(4.dp))
         KbButton(
-            if (busy) "Entrando..." else "Entrar con Google", onSignIn, Modifier.fillMaxWidth(),
+            if (busy) str(R.string.signin_busy) else str(R.string.signin_button), onSignIn, Modifier.fillMaxWidth(),
             color = p.accent, contentColor = p.onAccent, enabled = !busy,
         )
         Text(
-            "Sin registros ni contraseñas. Tus amigos solo ven tus puntos y tu racha.",
+            str(R.string.signin_privacy),
             style = MaterialTheme.typography.bodySmall, color = p.muted,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
@@ -256,7 +261,7 @@ private fun Podium() {
         verticalAlignment = Alignment.Bottom,
     ) {
         PodiumStep("A", 2, 62.dp, p.night, Modifier.weight(1f))
-        PodiumStep("T\u00FA", 1, 92.dp, p.accent, Modifier.weight(1f), crown = true)
+        PodiumStep(str(R.string.podium_you), 1, 92.dp, p.accent, Modifier.weight(1f), crown = true)
         PodiumStep("L", 3, 44.dp, p.warn, Modifier.weight(1f))
     }
 }
@@ -308,18 +313,19 @@ private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
     var month by rememberSaveable { mutableStateOf(false) }
     val (board, reload) = rememberLoad(version, month, onSignedOut = onSignedOut) { Social.board(context, month) }
     var selected by remember { mutableStateOf<BoardEntry?>(null) }
+    var leagueOf by remember { mutableStateOf<BoardEntry?>(null) }
     var code by remember { mutableStateOf("") }
     var showQr by remember { mutableStateOf(false) }
 
-    Segmented(listOf("Esta semana", "Este mes"), if (month) 1 else 0, { month = it == 1 })
+    Segmented(listOf(str(R.string.board_week), str(R.string.board_month)), if (month) 1 else 0, { month = it == 1 })
     Panel {
         val entries = board.value.orEmpty()
         when {
-            board.value == null && board.loading -> Text("Cargando...", color = p.muted)
+            board.value == null && board.loading -> Text(str(R.string.common_loading), color = p.muted)
             board.value == null -> Text(board.error ?: "", color = p.warn)
             else -> entries.forEachIndexed { i, e ->
                 if (i > 0) Hairline()
-                BoardRow(i + 1, e) { if (!e.me) selected = e }
+                BoardRow(i + 1, e, onLeague = { leagueOf = e }) { if (!e.me) selected = e }
             }
         }
         if (board.value != null && entries.size <= 1) {
@@ -329,49 +335,49 @@ private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
                 EmptyBoardRow(rank)
             }
             Spacer(Modifier.height(4.dp))
-            Eyebrow("Cómo se puntúa")
+            Eyebrow(str(R.string.board_how_scored))
             ScoreChips()
         }
     }
 
     Panel {
-        SectionTitle(Glyphs.People, "Añadir amigos")
+        SectionTitle(Glyphs.People, str(R.string.friends_add_title))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Eyebrow("Tu código")
+                Eyebrow(str(R.string.friends_your_code))
                 Text(
                     store.socialCode.chunked(4).joinToString(" "),
                     style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace), color = p.ink,
                 )
             }
-            KbButton("Compartir", {
-                share(context, "Compite conmigo lavándote los dientes en KB Teeth: ${QrCodes.friendContent(store.socialCode)}")
+            KbButton(str(R.string.common_share), {
+                share(context, str(R.string.friends_share_text, QrCodes.friendContent(store.socialCode)))
             })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GhostButton("Enseñar mi QR", { showQr = true }, Modifier.weight(1f))
-            GhostButton("Escanear QR", {
+            GhostButton(str(R.string.friends_show_qr), { showQr = true }, Modifier.weight(1f))
+            GhostButton(str(R.string.friends_scan_qr), {
                 val activity = context.activity() ?: return@GhostButton
                 QrCodes.scan(
                     activity,
                     onResult = { text ->
                         if (text == null) return@scan
                         val friend = QrCodes.readFriendCode(text)
-                        if (friend == null) run { throw ApiError(0, "Ese QR no es de un amigo de KB Teeth") }
-                        else run { "${Social.addFriend(context, friend).name} ya está en tu lista".also { reload() } }
+                        if (friend == null) run { throw ApiError(0, str(R.string.friends_bad_qr)) }
+                        else run { str(R.string.social_friend_added, Social.addFriend(context, friend).name).also { reload() } }
                     },
                     onError = { msg -> run { throw ApiError(0, msg) } },
                 )
             }, Modifier.weight(1f))
         }
         Hairline()
-        CodeField(code, { code = it }, "Código de tu amigo")
-        KbButton("Añadir", {
+        CodeField(code, { code = it }, str(R.string.friends_code_field))
+        KbButton(str(R.string.common_add), {
             run {
                 val f = Social.addFriend(context, code)
                 code = ""
                 reload()
-                "${f.name} ya está en tu lista"
+                str(R.string.social_friend_added, f.name)
             }
         }, enabled = code.isNotBlank())
     }
@@ -380,19 +386,21 @@ private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showQr = false },
             containerColor = p.surface,
-            title = { Text("Tu QR de amigo", style = MaterialTheme.typography.headlineSmall, color = p.ink) },
+            title = { Text(str(R.string.friends_qr_title), style = MaterialTheme.typography.headlineSmall, color = p.ink) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     QrImage(QrCodes.friendContent(store.socialCode), Modifier.fillMaxWidth())
                     Text(
-                        "Que lo escanee desde Amigos, o con la cámara del móvil si ya tiene KB Teeth.",
+                        str(R.string.friends_qr_text),
                         style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { showQr = false }) { Text("Cerrar", color = p.muted) } },
+            confirmButton = { TextButton(onClick = { showQr = false }) { Text(str(R.string.common_close), color = p.muted) } },
         )
     }
+
+    leagueOf?.let { e -> LeagueDialog(e) { leagueOf = null } }
 
     selected?.let { e ->
         AlertDialog(
@@ -402,28 +410,28 @@ private fun BoardSection(version: Any, run: Run, onSignedOut: () -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (e.nudgeable) {
-                        KbButton("Recordarle que se lave", {
+                        KbButton(str(R.string.friend_nudge), {
                             selected = null
-                            run { Social.nudge(context, e.id); reload(); "Aviso enviado a ${e.name}" }
+                            run { Social.nudge(context, e.id); reload(); str(R.string.friend_nudged, e.name) }
                         }, Modifier.fillMaxWidth(), glyph = Glyphs.Bell)
                     }
-                    KbButton("Retar a 7 días", {
+                    KbButton(str(R.string.friend_challenge), {
                         selected = null
-                        run { Social.challenge(context, e.id); "Reto enviado. Míralo en Retos." }
+                        run { Social.challenge(context, e.id); str(R.string.friend_challenge_sent) }
                     }, Modifier.fillMaxWidth(), color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Trophy)
-                    GhostButton("Quitar de amigos", {
+                    GhostButton(str(R.string.friend_remove), {
                         selected = null
                         run { Social.removeFriend(context, e.id); reload(); null }
                     }, Modifier.fillMaxWidth(), color = p.warn)
                 }
             },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("Cerrar", color = p.muted) } },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(str(R.string.common_close), color = p.muted) } },
         )
     }
 }
 
 @Composable
-private fun BoardRow(rank: Int, e: BoardEntry, onClick: () -> Unit) {
+private fun BoardRow(rank: Int, e: BoardEntry, onLeague: () -> Unit, onClick: () -> Unit) {
     val p = Kb.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !e.me, onClick = onClick)
@@ -439,13 +447,13 @@ private fun BoardRow(rank: Int, e: BoardEntry, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (e.me) "${e.name} (tú)" else e.name, style = MaterialTheme.typography.bodyLarge, color = p.ink)
-                LeagueChip(e.league)
+                Text(if (e.me) str(R.string.name_you, e.name) else e.name, style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                LeagueChip(e.league, onLeague)
             }
             val parts = buildList {
-                add("Hoy ${e.today.coerceAtMost(e.goal)}/${e.goal}")
-                if (e.streak > 0) add("racha ${e.streak}")
-                if (e.lastBrushAt > 0) add("último ${shortWhen(e.lastBrushAt)}")
+                add(str(R.string.board_today, e.today.coerceAtMost(e.goal), e.goal))
+                if (e.streak > 0) add(str(R.string.board_streak, e.streak))
+                if (e.lastBrushAt > 0) add(str(R.string.board_last, shortWhen(e.lastBrushAt)))
             }
             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = p.muted)
         }
@@ -468,7 +476,7 @@ private fun EmptyBoardRow(rank: Int) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Esperando a tu amigo", style = MaterialTheme.typography.bodyLarge, color = p.muted)
+            Text(str(R.string.board_waiting), style = MaterialTheme.typography.bodyLarge, color = p.muted)
             Box(Modifier.width(96.dp).height(8.dp).clip(CircleShape).background(p.surfaceAlt))
         }
         Text("0", style = MaterialTheme.typography.titleLarge, color = p.line)
@@ -482,9 +490,9 @@ private fun ScoreChips() {
     @OptIn(ExperimentalLayoutApi::class)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            Triple(Glyphs.Check, "Lavado", "+10"),
-            Triple(Glyphs.Timer, "Temporizador", "+2"),
-            Triple(Glyphs.Flame, "Día completo", "+5"),
+            Triple(Glyphs.Check, str(R.string.score_brush), "+10"),
+            Triple(Glyphs.Timer, str(R.string.score_timer), "+2"),
+            Triple(Glyphs.Flame, str(R.string.score_day), "+5"),
         ).forEach { (glyph, label, pts) ->
             Row(
                 Modifier.clip(CircleShape).background(p.surfaceAlt).padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
@@ -499,20 +507,190 @@ private fun ScoreChips() {
     }
 }
 
-@Composable
-private fun LeagueChip(league: String) {
-    val p = Kb.colors
-    val (label, color) = when (league) {
-        "diamond" -> "Diamante" to p.accent
-        "gold" -> "Oro" to p.noon
-        "silver" -> "Plata" to p.muted
-        else -> "Bronce" to p.warn
+/** Las ligas del mes, de la más alta a la más baja, con el porcentaje de días completos que pide cada una. */
+private enum class League(val key: String, private val labelRes: Int, val min: Int, private val textRes: Int) {
+    DIAMOND("diamond", R.string.league_diamond, 95, R.string.league_diamond_text),
+    GOLD("gold", R.string.league_gold, 80, R.string.league_gold_text),
+    SILVER("silver", R.string.league_silver, 50, R.string.league_silver_text),
+    BRONZE("bronze", R.string.league_bronze, 0, R.string.league_bronze_text),
+    ;
+
+    val label: String get() = str(labelRes)
+    val text: String get() = str(textRes)
+
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: BRONZE
     }
+}
+
+@Composable
+private fun leagueColor(l: League): Color {
+    val p = Kb.colors
+    return when (l) {
+        League.DIAMOND -> p.accent
+        League.GOLD -> p.noon
+        League.SILVER -> p.muted
+        League.BRONZE -> p.warn
+    }
+}
+
+@Composable
+private fun LeagueChip(league: String, onClick: () -> Unit) {
+    val l = League.of(league)
+    val color = leagueColor(l)
     Text(
-        label,
-        Modifier.clip(CircleShape).background(color.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        l.label,
+        Modifier.clip(CircleShape).clickable(onClick = onClick).background(color.copy(alpha = 0.16f))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         style = MaterialTheme.typography.labelSmall, color = color,
     )
+}
+
+/**
+ * Medalla de cada liga: un disco con la cinta arriba y, dentro, tantos galones como nivel
+ * (Bronce 1, Plata 2, Oro 3) hacia arriba; Diamante lleva una gema.
+ */
+@Composable
+private fun LeagueMedal(l: League, size: Dp, lit: Boolean = true) {
+    val color = leagueColor(l).let { if (lit) it else it.copy(alpha = 0.45f) }
+    val p = Kb.colors
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val c = androidx.compose.ui.geometry.Offset(w / 2, w * 0.56f)
+        val r = w * 0.38f
+        // Cinta
+        val ribbon = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.30f, 0f); lineTo(w * 0.44f, 0f); lineTo(w * 0.56f, w * 0.26f); lineTo(w * 0.42f, w * 0.26f); close()
+            moveTo(w * 0.70f, 0f); lineTo(w * 0.56f, 0f); lineTo(w * 0.44f, w * 0.26f); lineTo(w * 0.58f, w * 0.26f); close()
+        }
+        drawPath(ribbon, color.copy(alpha = 0.55f))
+        drawCircle(color.copy(alpha = 0.18f), r, c)
+        drawCircle(color, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.05f))
+        drawCircle(color.copy(alpha = 0.35f), r * 0.78f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.015f))
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            w * 0.055f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round,
+        )
+        if (l == League.DIAMOND) {
+            val gem = androidx.compose.ui.graphics.Path().apply {
+                moveTo(c.x - r * 0.48f, c.y - r * 0.16f); lineTo(c.x - r * 0.24f, c.y - r * 0.42f)
+                lineTo(c.x + r * 0.24f, c.y - r * 0.42f); lineTo(c.x + r * 0.48f, c.y - r * 0.16f)
+                lineTo(c.x, c.y + r * 0.46f); close()
+            }
+            drawPath(gem, color)
+            val facets = androidx.compose.ui.graphics.Path().apply {
+                moveTo(c.x - r * 0.48f, c.y - r * 0.16f); lineTo(c.x + r * 0.48f, c.y - r * 0.16f)
+                moveTo(c.x - r * 0.12f, c.y - r * 0.16f); lineTo(c.x, c.y + r * 0.46f); lineTo(c.x + r * 0.12f, c.y - r * 0.16f)
+            }
+            drawPath(facets, p.surface, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.025f))
+        } else {
+            val n = when (l) { League.GOLD -> 3; League.SILVER -> 2; else -> 1 }
+            val gap = r * 0.3f
+            val top = c.y - gap * (n - 1) / 2 - r * 0.12f
+            repeat(n) { i ->
+                val y = top + gap * i
+                val chevron = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(c.x - r * 0.4f, y + r * 0.26f); lineTo(c.x, y); lineTo(c.x + r * 0.4f, y + r * 0.26f)
+                }
+                drawPath(chevron, color, style = stroke)
+            }
+        }
+    }
+}
+
+/** Qué son las ligas y cómo se sube: la escalera de las cuatro, con la de [e] marcada. */
+@Composable
+private fun LeagueDialog(e: BoardEntry, onDismiss: () -> Unit) {
+    val p = Kb.colors
+    val current = League.of(e.league)
+    val color = leagueColor(current)
+    val next = League.entries.getOrNull(current.ordinal - 1)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(p.surface)
+                .verticalScroll(rememberScrollState()).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Cabecera: la liga de quien se ha tocado, en grande.
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(color.copy(alpha = 0.12f))
+                    .padding(vertical = 18.dp, horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                LeagueMedal(current, 76.dp)
+                Eyebrow(if (e.me) str(R.string.league_you_month) else str(R.string.league_of, e.name), color = color)
+                Text(current.label, style = MaterialTheme.typography.headlineMedium, color = p.ink)
+                Text(
+                    if (next == null) str(R.string.league_top)
+                    else str(R.string.league_next, next.label, next.min),
+                    style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
+                )
+            }
+
+            Text(str(R.string.league_how), style = MaterialTheme.typography.titleMedium, color = p.ink)
+            Text(
+                str(R.string.league_how_text),
+                style = MaterialTheme.typography.bodyMedium, color = p.muted,
+            )
+
+            // Escalera de ligas.
+            Column {
+                League.entries.forEachIndexed { i, l ->
+                    val here = l == current
+                    val c = leagueColor(l)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                            .background(if (here) c.copy(alpha = 0.12f) else Color.Transparent)
+                            .then(if (here) Modifier.border(1.5.dp, c.copy(alpha = 0.5f), RoundedCornerShape(20.dp)) else Modifier)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        LeagueMedal(l, 44.dp, lit = here || l.ordinal > current.ordinal)
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(l.label, style = MaterialTheme.typography.titleSmall, color = p.ink)
+                                if (here) {
+                                    Text(
+                                        if (e.me) str(R.string.common_you) else e.name,
+                                        Modifier.clip(CircleShape).background(c).padding(horizontal = 8.dp, vertical = 1.dp),
+                                        style = MaterialTheme.typography.labelSmall, color = p.surface,
+                                    )
+                                }
+                            }
+                            Text(l.text, style = MaterialTheme.typography.bodySmall, color = p.muted)
+                        }
+                        Text(
+                            if (l.min == 0) str(R.string.league_below) else str(R.string.league_min, l.min),
+                            style = MaterialTheme.typography.labelLarge, color = c,
+                        )
+                    }
+                    if (i < League.entries.lastIndex) {
+                        Box(Modifier.padding(start = 33.dp).width(2.dp).height(8.dp).background(p.line))
+                    }
+                }
+            }
+
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surfaceAlt).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(str(R.string.league_notes), style = MaterialTheme.typography.titleSmall, color = p.ink)
+                listOf(
+                    str(R.string.league_note_today),
+                    str(R.string.league_note_late),
+                    str(R.string.league_note_joker),
+                ).forEach {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.padding(top = 7.dp).size(5.dp).clip(CircleShape).background(p.muted))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    }
+                }
+            }
+
+            KbButton(str(R.string.common_got_it), onDismiss, Modifier.fillMaxWidth(), color = p.accent, contentColor = p.onAccent)
+        }
+    }
 }
 
 // ---------- Retos ----------
@@ -525,17 +703,17 @@ private fun ChallengesSection(version: Any, run: Run, onSignedOut: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
 
     Panel {
-        SectionTitle(Glyphs.Trophy, "Retos de 7 días")
+        SectionTitle(Glyphs.Trophy, str(R.string.perk_challenges))
         Text(
-            "Empieza el día después de aceptarlo. Gana quien complete más días; si empatáis, quien tenga más puntos.",
+            str(R.string.challenges_text),
             style = MaterialTheme.typography.bodySmall, color = p.muted,
         )
-        KbButton("Nuevo reto", { picking = true }, color = p.accent, contentColor = p.onAccent)
+        KbButton(str(R.string.challenges_new), { picking = true }, color = p.accent, contentColor = p.onAccent)
     }
     when {
-        list.value == null && list.loading -> Text("Cargando...", color = p.muted)
+        list.value == null && list.loading -> Text(str(R.string.common_loading), color = p.muted)
         list.value == null -> Text(list.error ?: "", color = p.warn)
-        list.value.isNullOrEmpty() -> Text("No tienes retos. Reta a un amigo.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        list.value.isNullOrEmpty() -> Text(str(R.string.challenges_empty), style = MaterialTheme.typography.bodyMedium, color = p.muted)
         else -> list.value!!.forEach { c -> ChallengeCard(c, run, reload) }
     }
 
@@ -543,7 +721,7 @@ private fun ChallengesSection(version: Any, run: Run, onSignedOut: () -> Unit) {
         val (friends, _) = rememberLoad(Unit, onSignedOut = onSignedOut) { Social.friends(context) }
         FriendPicker(friends.value, onDismiss = { picking = false }) { f ->
             picking = false
-            run { Social.challenge(context, f.id); reload(); "Reto enviado a ${f.name}" }
+            run { Social.challenge(context, f.id); reload(); str(R.string.challenge_sent_to, f.name) }
         }
     }
 }
@@ -555,31 +733,32 @@ private fun ChallengeCard(c: Challenge, run: Run, reload: () -> Unit) {
     Panel {
         Eyebrow(
             when (c.status) {
-                "pending" -> if (c.incoming) "Te ha retado" else "Esperando respuesta"
-                "active" -> if (c.daysLeft > 7) "Empieza mañana" else "Quedan ${c.daysLeft} días"
+                "pending" -> if (c.incoming) str(R.string.challenge_incoming) else str(R.string.challenge_waiting)
+                "active" -> if (c.daysLeft > 7) str(R.string.challenge_starts_tomorrow) else plural(R.plurals.challenge_days_left, c.daysLeft)
                 else -> when (c.result) {
-                    "won" -> "Has ganado"
-                    "lost" -> "Has perdido"
-                    else -> "Empate"
+                    "won" -> str(R.string.challenge_won)
+                    "lost" -> str(R.string.challenge_lost)
+                    else -> str(R.string.challenge_tie)
                 }
             },
             color = if (c.result == "won") p.accent else p.muted,
         )
-        Text("Tú contra ${c.opponent.name}", style = MaterialTheme.typography.titleLarge, color = p.ink)
+        Text(str(R.string.challenge_vs, c.opponent.name), style = MaterialTheme.typography.titleLarge, color = p.ink)
         if (c.status != "pending") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ScoreSide("Tú", c.myDays, c.myPoints, Modifier.weight(1f), lead = c.myDays > c.theirDays)
+                ScoreSide(str(R.string.common_you), c.myDays, c.myPoints, Modifier.weight(1f), lead = c.myDays > c.theirDays)
                 Text("vs", style = MaterialTheme.typography.titleMedium, color = p.muted)
                 ScoreSide(c.opponent.name, c.theirDays, c.theirPoints, Modifier.weight(1f), lead = c.theirDays > c.myDays)
             }
         }
         if (c.status == "pending") {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (c.incoming) {
-                    KbButton("Aceptar", { run { Social.answer(context, c.id, true); reload(); "Reto aceptado: empieza mañana" } }, color = p.accent, contentColor = p.onAccent)
-                    GhostButton("Rechazar", { run { Social.answer(context, c.id, false); reload(); null } })
+                    KbButton(str(R.string.challenge_accept), { run { Social.answer(context, c.id, true); reload(); str(R.string.challenge_accepted) } }, color = p.accent, contentColor = p.onAccent)
+                    GhostButton(str(R.string.challenge_decline), { run { Social.answer(context, c.id, false); reload(); null } })
                 } else {
-                    GhostButton("Cancelar", { run { Social.answer(context, c.id, false); reload(); null } })
+                    GhostButton(str(R.string.common_cancel), { run { Social.answer(context, c.id, false); reload(); null } })
                 }
             }
         }
@@ -591,7 +770,7 @@ private fun ScoreSide(name: String, days: Int, points: Int, modifier: Modifier, 
     val p = Kb.colors
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$days", style = MaterialTheme.typography.displaySmall, color = if (lead) p.accent else p.ink)
-        Text("$name · $points pts", style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
+        Text(str(R.string.challenge_side_pts, name, points), style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
     }
 }
 
@@ -601,12 +780,12 @@ private fun FriendPicker(friends: List<Friend>?, onDismiss: () -> Unit, onPick: 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = p.surface,
-        title = { Text("¿A quién retas?", style = MaterialTheme.typography.headlineSmall, color = p.ink) },
+        title = { Text(str(R.string.challenge_pick_title), style = MaterialTheme.typography.headlineSmall, color = p.ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when {
-                    friends == null -> Text("Cargando...", color = p.muted)
-                    friends.isEmpty() -> Text("Primero añade amigos en Ranking.", color = p.muted)
+                    friends == null -> Text(str(R.string.common_loading), color = p.muted)
+                    friends.isEmpty() -> Text(str(R.string.challenge_pick_empty), color = p.muted)
                     else -> friends.forEach { f ->
                         Text(
                             f.name,
@@ -618,7 +797,7 @@ private fun FriendPicker(friends: List<Friend>?, onDismiss: () -> Unit, onPick: 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancelar", color = p.muted) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.common_cancel), color = p.muted) } },
     )
 }
 
@@ -633,22 +812,22 @@ private fun GroupsSection(version: Any, run: Run, onSignedOut: () -> Unit) {
     var code by remember { mutableStateOf("") }
 
     when {
-        groups.value == null && groups.loading -> Text("Cargando...", color = p.muted)
+        groups.value == null && groups.loading -> Text(str(R.string.common_loading), color = p.muted)
         groups.value == null -> Text(groups.error ?: "", color = p.warn)
         groups.value.isNullOrEmpty() -> Text(
-            "En un grupo la racha es de todos: sube cada día que todos completáis, y se corta si uno falla.",
+            str(R.string.groups_text),
             style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
         else -> groups.value!!.forEach { g -> GroupCard(g, run, reload) }
     }
 
     Panel {
-        SectionTitle(Glyphs.People, "Nuevo grupo")
-        CodeField(name, { name = it }, "Nombre (familia, piso, clase...)", code = false)
-        KbButton("Crear", { run { Social.createGroup(context, name); name = ""; reload(); "Grupo creado. Invita con su código." } }, enabled = name.isNotBlank())
+        SectionTitle(Glyphs.People, str(R.string.groups_new))
+        CodeField(name, { name = it }, str(R.string.groups_name_field), code = false)
+        KbButton(str(R.string.groups_create), { run { Social.createGroup(context, name); name = ""; reload(); str(R.string.groups_created) } }, enabled = name.isNotBlank())
         Hairline()
-        CodeField(code, { code = it }, "Código del grupo")
-        KbButton("Unirme", { run { Social.joinGroup(context, code); code = ""; reload(); "Ya estás en el grupo" } }, enabled = code.isNotBlank())
+        CodeField(code, { code = it }, str(R.string.groups_code_field))
+        KbButton(str(R.string.groups_join), { run { Social.joinGroup(context, code); code = ""; reload(); str(R.string.groups_joined) } }, enabled = code.isNotBlank())
     }
 }
 
@@ -659,7 +838,7 @@ private fun GroupCard(g: Group, run: Run, reload: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Eyebrow("Racha de grupo")
+                Eyebrow(str(R.string.groups_streak))
                 Text(g.name, style = MaterialTheme.typography.titleLarge, color = p.ink)
             }
             Icon(Glyphs.Flame, null, tint = if (g.streak > 0) p.accent else p.muted, modifier = Modifier.size(22.dp))
@@ -675,7 +854,7 @@ private fun GroupCard(g: Group, run: Run, reload: () -> Unit) {
                     if (m.done) Icon(Glyphs.Check, null, tint = p.onAccent, modifier = Modifier.size(14.dp))
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(if (m.me) "${m.name} (tú)" else m.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                Text(if (m.me) str(R.string.name_you, m.name) else m.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.ink)
                 Text("${m.today.coerceAtMost(m.goal)}/${m.goal}", style = MaterialTheme.typography.labelLarge, color = p.muted)
             }
         }
@@ -685,10 +864,10 @@ private fun GroupCard(g: Group, run: Run, reload: () -> Unit) {
                 g.code.chunked(4).joinToString(" "), Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace), color = p.ink,
             )
-            GhostButton("Invitar", {
-                share(context, "Únete a mi grupo \"${g.name}\" en KB Teeth con el código ${g.code}\nhttps://teeth.jonaykb.com")
+            GhostButton(str(R.string.groups_invite), {
+                share(context, str(R.string.groups_share_text, g.name, g.code))
             })
-            GhostButton("Salir", { run { Social.leaveGroup(context, g.id); reload(); null } }, color = p.warn)
+            GhostButton(str(R.string.groups_leave), { run { Social.leaveGroup(context, g.id); reload(); null } }, color = p.warn)
         }
     }
 }
@@ -702,10 +881,10 @@ private fun FeedSection(version: Any, onSignedOut: () -> Unit) {
     val (feed, _) = rememberLoad(version, onSignedOut = onSignedOut) { Social.feed(context) }
     Panel {
         when {
-            feed.value == null && feed.loading -> Text("Cargando...", color = p.muted)
+            feed.value == null && feed.loading -> Text(str(R.string.common_loading), color = p.muted)
             feed.value == null -> Text(feed.error ?: "", color = p.warn)
             feed.value.isNullOrEmpty() -> Text(
-                "Aquí verás cuándo tus amigos completan el día, sus rachas y los retos que ganan.",
+                str(R.string.feed_empty),
                 style = MaterialTheme.typography.bodyMedium, color = p.muted,
             )
             else -> feed.value!!.forEachIndexed { i, item ->
@@ -719,11 +898,17 @@ private fun FeedSection(version: Any, onSignedOut: () -> Unit) {
 @Composable
 private fun FeedRow(item: FeedItem) {
     val p = Kb.colors
-    val who = if (item.me) "Has" else "${item.name} ha"
+    val n = item.value.toInt()
     val (glyph, text, tint) = when (item.kind) {
-        "streak" -> Triple(Glyphs.Flame, (if (item.me) "Llevas" else "${item.name} lleva") + " ${item.value} días de racha", p.accent)
-        "challenge_won" -> Triple(Glyphs.Trophy, "$who ganado un reto", p.noon)
-        else -> Triple(Glyphs.Check, "$who completado el día", p.ink)
+        "streak" -> Triple(
+            Glyphs.Flame,
+            if (item.me) plural(R.plurals.feed_streak_me, n) else plural(R.plurals.feed_streak, n, item.name, n),
+            p.accent,
+        )
+        "challenge_won" -> Triple(
+            Glyphs.Trophy, if (item.me) str(R.string.feed_won_me) else str(R.string.feed_won, item.name), p.noon,
+        )
+        else -> Triple(Glyphs.Check, if (item.me) str(R.string.feed_day_me) else str(R.string.feed_day, item.name), p.ink)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         GlyphBadge(glyph, tint, size = 36.dp)
@@ -746,38 +931,39 @@ private fun AccountDialog(store: Store, onDismiss: () -> Unit, run: Run) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = p.surface,
-        title = { Text(if (confirmDelete) "¿Borrar tu cuenta?" else "Tu cuenta", style = MaterialTheme.typography.headlineSmall, color = p.ink) },
+        title = { Text(if (confirmDelete) str(R.string.account_delete_title) else str(R.string.account_title), style = MaterialTheme.typography.headlineSmall, color = p.ink) },
         text = {
             if (confirmDelete) {
                 Text(
-                    "Se borran del servidor tus lavados compartidos, amigos, grupos y retos. En el móvil no cambia nada.",
+                    str(R.string.account_delete_text),
                     style = MaterialTheme.typography.bodyMedium, color = p.muted,
                 )
             } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CodeField(name, { name = it }, "Nombre que ven tus amigos", code = false)
-                ToggleRow("Enseñar la hora", "Tus amigos ven a qué hora te lavaste por última vez", shareTimes) { shareTimes = it }
+                CodeField(name, { name = it }, str(R.string.account_name_field), code = false)
+                ToggleRow(str(R.string.account_share_times), str(R.string.account_share_times_text), shareTimes) { shareTimes = it }
                 Text(
-                    "Entraste con tu cuenta de Google: en otro móvil, entra con la misma y lo recuperas todo.",
+                    str(R.string.account_google_text),
                     style = MaterialTheme.typography.bodySmall, color = p.muted,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("Cerrar sesión", { onDismiss(); run { Social.signOut(context); null } })
-                    GhostButton("Borrar cuenta", { confirmDelete = true }, color = p.warn)
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GhostButton(str(R.string.account_sign_out), { onDismiss(); run { Social.signOut(context); null } })
+                    GhostButton(str(R.string.account_delete), { confirmDelete = true }, color = p.warn)
                 }
             }
         },
         confirmButton = {
             if (confirmDelete) {
-                TextButton(onClick = { onDismiss(); run { Social.deleteAccount(context); "Cuenta borrada" } }) { Text("Borrar", color = p.warn) }
+                TextButton(onClick = { onDismiss(); run { Social.deleteAccount(context); str(R.string.account_deleted) } }) { Text(str(R.string.common_delete), color = p.warn) }
             } else {
                 TextButton(onClick = {
                     onDismiss()
-                    run { Social.updateProfile(context, name.trim().takeIf { it.isNotEmpty() }, shareTimes); "Guardado" }
-                }) { Text("Guardar", color = p.accent) }
+                    run { Social.updateProfile(context, name.trim().takeIf { it.isNotEmpty() }, shareTimes); str(R.string.common_saved) }
+                }) { Text(str(R.string.common_save), color = p.accent) }
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (confirmDelete) confirmDelete = false else onDismiss() }) { Text("Cancelar", color = p.muted) }
+            TextButton(onClick = { if (confirmDelete) confirmDelete = false else onDismiss() }) { Text(str(R.string.common_cancel), color = p.muted) }
         },
     )
 }
@@ -786,19 +972,19 @@ private fun AccountDialog(store: Store, onDismiss: () -> Unit, run: Run) {
 private fun InviteCard(code: String, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val p = Kb.colors
     Panel {
-        SectionTitle(Glyphs.People, "Te han invitado")
+        SectionTitle(Glyphs.People, str(R.string.invite_title))
         Text(
-            "Añade a quien te ha enviado el enlace y empezad a competir.",
+            str(R.string.invite_text),
             style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
-        Eyebrow("Código de tu amigo")
+        Eyebrow(str(R.string.friends_code_field))
         Text(
             code.chunked(4).joinToString(" "),
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace), color = p.ink,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KbButton("Añadir amigo", onAdd, Modifier.weight(1f))
-            GhostButton("Ahora no", onDismiss, Modifier.weight(1f))
+            KbButton(str(R.string.invite_add), onAdd, Modifier.weight(1f))
+            GhostButton(str(R.string.common_not_now), onDismiss, Modifier.weight(1f))
         }
     }
 }

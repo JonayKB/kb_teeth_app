@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.qr
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.app.Activity
 import android.content.ClipData
 import android.content.Context
@@ -99,7 +102,7 @@ object QrCodes {
         text.typeface = Typeface.DEFAULT
         text.textSize = 52f
         text.color = Color.DKGRAY
-        c.drawText("Escanéalo al lavarte los dientes", side / 2f, side + 160f, text)
+        c.drawText(str(R.string.qr_print_hint), side / 2f, side + 160f, text)
         return bmp
     }
 
@@ -114,7 +117,7 @@ object QrCodes {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri("", uri)
-        context.startActivity(Intent.createChooser(send, "Guardar o imprimir el QR"))
+        context.startActivity(Intent.createChooser(send, str(R.string.qr_share_title)))
     }
 
     /** Descarga el escáner de Play Services por adelantado para que la primera lectura sea rápida. */
@@ -137,7 +140,7 @@ object QrCodes {
             .addOnSuccessListener { onResult(it.rawValue) }
             .addOnCanceledListener { onResult(null) }
             .addOnFailureListener {
-                onError("No se pudo abrir el escáner. Hace falta Google Play Services.")
+                onError(str(R.string.qr_scanner_missing))
             }
     }
 }

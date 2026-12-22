@@ -1,8 +1,13 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+import com.jonaykb.kbteeth.plural
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,7 +85,7 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     GlyphBadge(Glyphs.Warn, p.warn)
                     Column(Modifier.weight(1f)) {
-                        Text("Falta configurar", style = MaterialTheme.typography.titleMedium, color = p.ink)
+                        Text(str(R.string.home_missing), style = MaterialTheme.typography.titleMedium, color = p.ink)
                         Text(missing.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = p.muted)
                     }
                     Icon(Glyphs.Arrow, null, tint = p.warn)
@@ -96,16 +101,17 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     GlyphBadge(Glyphs.Tooth, p.noon)
                     Column(Modifier.weight(1f)) {
-                        Text("Toca cambiar el cepillo", style = MaterialTheme.typography.titleMedium, color = p.ink)
+                        Text(str(R.string.home_brush_due), style = MaterialTheme.typography.titleMedium, color = p.ink)
                         Text(
-                            "Lleva ${BrushChange.ageDays(store, now)} días. Si es eléctrico, cambia el cabezal.",
+                            plural(R.plurals.home_brush_age, BrushChange.ageDays(store, now)),
                             style = MaterialTheme.typography.bodySmall, color = p.muted,
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    KbButton("Ya lo he cambiado", { BrushChange.markChanged(context); onChanged() }, glyph = Glyphs.Check)
-                    GhostButton("Mañana", { BrushChange.snooze(context); onChanged() })
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KbButton(str(R.string.home_brush_changed), { BrushChange.markChanged(context); onChanged() }, glyph = Glyphs.Check)
+                    GhostButton(str(R.string.home_snooze), { BrushChange.snooze(context); onChanged() })
                 }
             }
         }
@@ -126,21 +132,21 @@ fun HomeScreen(
                     style = MaterialTheme.typography.displayLarge,
                     color = p.ink,
                 )
-                Eyebrow("lavados hoy")
+                Eyebrow(str(R.string.home_brushes_today))
                 Spacer(Modifier.height(6.dp))
                 val streak = stats.streak()
                 if (streak > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Glyphs.Flame, null, tint = p.warn, modifier = Modifier.padding(end = 4.dp))
-                        Text("${countUp(streak)} días seguidos", style = MaterialTheme.typography.labelMedium, color = p.ink)
+                        Text(plural(R.plurals.home_streak, countUp(streak)), style = MaterialTheme.typography.labelMedium, color = p.ink)
                     }
                 }
                 if (stats.jokers && (streak > 0 || stats.jokersUsed().isNotEmpty())) {
                     val used = stats.jokersUsed().firstOrNull()
                     Text(
                         when {
-                            stats.jokerAvailable() -> "Comodín disponible"
-                            used != null -> "Comodín usado ${dayLabel(used)}"
+                            stats.jokerAvailable() -> str(R.string.joker_available)
+                            used != null -> str(R.string.joker_used, dayLabel(used))
                             else -> ""
                         },
                         style = MaterialTheme.typography.labelSmall,
@@ -152,12 +158,12 @@ fun HomeScreen(
 
         when (store.method) {
             Method.QR -> KbButton(
-                "Escanear el QR del baño", onScanQr, Modifier.fillMaxWidth(),
+                str(R.string.home_scan_qr), onScanQr, Modifier.fillMaxWidth(),
                 color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Qr,
             )
             // Con temporizador el botón empieza el lavado; sin él, lo registra directamente.
             Method.BUTTON -> KbButton(
-                if (store.timerEnabled) "Empezar a lavarme" else "Ya me he lavado",
+                if (store.timerEnabled) str(R.string.home_start) else str(R.string.home_done_button),
                 onBrushNow, Modifier.fillMaxWidth(),
                 color = p.accent, contentColor = p.onAccent,
                 glyph = if (store.timerEnabled) Glyphs.Hourglass else Glyphs.Check,
@@ -175,14 +181,14 @@ fun HomeScreen(
         }
 
         Panel {
-            InfoRow(Glyphs.Alarm, if (wake.fromAlarm) "Alarma" else "Despertar (sin alarma)", shortWhen(wake.time))
+            InfoRow(Glyphs.Alarm, if (wake.fromAlarm) str(R.string.home_alarm) else str(R.string.home_wake), shortWhen(wake.time))
             Hairline()
-            InfoRow(Glyphs.Bed, "A dormir", shortWhen(bedtime))
+            InfoRow(Glyphs.Bed, str(R.string.home_bed), shortWhen(bedtime))
             Hairline()
-            InfoRow(Glyphs.Sliders, "Modo", store.mode.label)
+            InfoRow(Glyphs.Sliders, str(R.string.routine_mode), store.mode.label)
             if (cooldown != null) {
                 Hairline()
-                InfoRow(Glyphs.Hourglass, "Se puede registrar", shortWhen(cooldown))
+                InfoRow(Glyphs.Hourglass, str(R.string.home_can_record), shortWhen(cooldown))
             }
         }
 
@@ -195,7 +201,7 @@ fun HomeScreen(
                 Icon(Glyphs.Tag, null, tint = p.muted)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Acerca el móvil a la etiqueta del baño para registrar",
+                    str(R.string.home_nfc_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = p.muted,
                 )
@@ -248,10 +254,10 @@ private fun SlotCard(
             )
             Text(
                 when {
-                    done != null -> "Hecho"
-                    nagging -> if (compact) "${reminder.nags} avisos" else "Pendiente · ${reminder.nags} avisos"
-                    reminder.at != 0L -> if (compact) "Aviso" else "Próximo aviso"
-                    else -> "Sin aviso"
+                    done != null -> str(R.string.slot_done)
+                    nagging -> if (compact) plural(R.plurals.slot_nags, reminder.nags) else plural(R.plurals.slot_pending, reminder.nags)
+                    reminder.at != 0L -> if (compact) str(R.string.slot_reminder) else str(R.string.slot_next)
+                    else -> str(R.string.slot_none)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (nagging) p.warn else p.muted,

@@ -1,5 +1,7 @@
 package com.jonaykb.kbteeth.reminders
 
+import com.jonaykb.kbteeth.str
+
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -75,8 +77,8 @@ object Rinse {
         val nmc = NotificationManagerCompat.from(context)
         if (!nmc.areNotificationsEnabled()) return
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Enjuague bucal", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Aviso para usar el enjuague un rato después de lavarte"
+            NotificationChannel(CHANNEL, str(R.string.rinse_title), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = str(R.string.channel_rinse_text)
             }
         )
         fun open(action: String?, code: Int) = PendingIntent.getActivity(
@@ -84,17 +86,17 @@ object Rinse {
             Intent(context, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = "Enjuágate ${store.rinseSeconds} segundos y escúpelo. Después, nada de comer ni beber en 30 minutos."
+        val text = str(R.string.rinse_notif_text, store.rinseSeconds)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Toca el enjuague bucal")
+            .setContentTitle(str(R.string.rinse_notif_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open(MainActivity.ACTION_RINSE_NOW, REQUEST))
             .setAutoCancel(true)
             .setTimeoutAfter(EXPIRES_MS)
-            .addAction(0, "Empezar enjuague", open(MainActivity.ACTION_RINSE_NOW, REQUEST + 1))
+            .addAction(0, str(R.string.start_rinse), open(MainActivity.ACTION_RINSE_NOW, REQUEST + 1))
             .build()
         try {
             nmc.notify(NOTIFICATION_ID, n)

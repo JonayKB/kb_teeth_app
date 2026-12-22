@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -63,29 +66,21 @@ import kotlin.math.sin
  * - escupir la pasta sin enjuagarse con agua.
  */
 
-enum class Surface(val title: String, val how: String) {
-    OUTER(
-        "Cara de fuera",
-        "Inclina el cepillo 45° hacia la encía y haz pequeños círculos suaves, diente a diente.",
-    ),
-    INNER(
-        "Cara de dentro",
-        "Cepillo a 45° hacia la encía y pequeños círculos. En los dientes de delante, ponlo vertical y barre de la encía al borde.",
-    ),
-    CHEWING(
-        "Superficie de masticar",
-        "Cepillo plano sobre las muelas. Movimientos cortos de delante a atrás.",
-    ),
-    TONGUE(
-        "Lengua",
-        "Barre la lengua de atrás hacia delante para quitar las bacterias.",
-    ),
+enum class Surface(private val titleRes: Int, private val howRes: Int) {
+    OUTER(R.string.surface_outer, R.string.surface_outer_how),
+    INNER(R.string.surface_inner, R.string.surface_inner_how),
+    CHEWING(R.string.surface_chewing, R.string.surface_chewing_how),
+    TONGUE(R.string.surface_tongue, R.string.surface_tongue_how),
+    ;
+
+    val title: String get() = if (titleRes == 0) "" else str(titleRes)
+    val how: String get() = if (howRes == 0) "" else str(howRes)
 }
 
 /** @param quadrant 0 arriba-derecha, 1 arriba-izquierda, 2 abajo-izquierda, 3 abajo-derecha; -1 lengua. */
 data class BrushStep(val quadrant: Int, val surface: Surface, val seconds: Int)
 
-private val QUADRANTS = listOf("Arriba · derecha", "Arriba · izquierda", "Abajo · izquierda", "Abajo · derecha")
+private val QUADRANTS get() = listOf(str(R.string.q_upper_right), str(R.string.q_upper_left), str(R.string.q_lower_left), str(R.string.q_lower_right))
 
 /**
  * Primero la cara de fuera de las 4 zonas, luego la de masticar y por último la de dentro;
@@ -175,16 +170,16 @@ fun BrushGuideView(
             Column(Modifier.weight(1f)) {
                 Eyebrow(
                     when {
-                        paused -> "En pausa"
-                        prepping -> "Antes de empezar"
-                        else -> "Paso ${index + 1} de ${BRUSH_STEPS.size}"
+                        paused -> str(R.string.guide_paused)
+                        prepping -> str(R.string.guide_before)
+                        else -> str(R.string.step_of, index + 1, BRUSH_STEPS.size)
                     }
                 )
                 Text(
                     when {
-                        prepping -> "Prepara el cepillo"
+                        prepping -> str(R.string.guide_prep)
                         step.quadrant >= 0 -> QUADRANTS[step.quadrant]
-                        else -> "Para terminar"
+                        else -> str(R.string.guide_finish)
                     },
                     style = MaterialTheme.typography.titleLarge, color = p.ink,
                 )
@@ -230,9 +225,9 @@ fun BrushGuideView(
                     }
                 }
                 if (i == -1) {
-                    Text("Cepillo y pasta", style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                    Text(str(R.string.guide_paste), style = MaterialTheme.typography.headlineSmall, color = p.ink)
                     Text(
-                        "Coge el cepillo y ponle pasta del tamaño de un guisante. La guía empieza sola en unos segundos.",
+                        str(R.string.guide_paste_text),
                         style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center,
                     )
                 } else {
@@ -248,11 +243,11 @@ fun BrushGuideView(
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (paused) {
-                KbButton("Seguir", { onPause(false) }, color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Play)
+                KbButton(str(R.string.guide_resume), { onPause(false) }, color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Play)
             } else {
-                KbButton("Pausar", { onPause(true) }, glyph = Glyphs.Pause)
+                KbButton(str(R.string.guide_pause), { onPause(true) }, glyph = Glyphs.Pause)
             }
-            GhostButton("Cancelar (no cuenta)", onCancel)
+            GhostButton(str(R.string.guide_cancel), onCancel)
         }
     }
 }

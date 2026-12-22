@@ -29,7 +29,7 @@
         android:fontFamily="@font/manrope"
         android:letterSpacing="0.1"
         android:maxLines="1"
-        android:text="MAÑANA"
+        android:text="@string/widget_morning"
         android:textSize="8sp"
         android:textStyle="bold" />
 
@@ -54,7 +54,7 @@
         android:fontFamily="@font/manrope"
         android:letterSpacing="0.1"
         android:maxLines="1"
-        android:text="MEDIODÍA"
+        android:text="@string/widget_midday"
         android:textSize="8sp"
         android:textStyle="bold" />
 
@@ -79,7 +79,7 @@
         android:fontFamily="@font/manrope"
         android:letterSpacing="0.1"
         android:maxLines="1"
-        android:text="NOCHE"
+        android:text="@string/widget_night"
         android:textSize="8sp"
         android:textStyle="bold" />
 
@@ -104,7 +104,7 @@
         android:fontFamily="@font/manrope"
         android:letterSpacing="0.1"
         android:maxLines="1"
-        android:text="AVISO"
+        android:text="@string/widget_notice"
         android:textSize="8sp"
         android:textStyle="bold" />
 
@@ -137,7 +137,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/manrope"
         android:letterSpacing="0.1"
-        android:text="RACHA"
+        android:text="@string/widget_streak"
         android:textSize="8sp"
         android:textStyle="bold" />
 </LinearLayout>

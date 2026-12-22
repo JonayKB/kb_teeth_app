@@ -1,5 +1,9 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+import com.jonaykb.kbteeth.plural
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -102,9 +106,8 @@ fun OverlayHost(
             when (current) {
                 is Overlay.Success -> SuccessView(current, onDismiss, onStartRinse)
                 is Overlay.Cooldown -> MessageView(
-                    Glyphs.Hourglass, p.warn, "Ya está registrado",
-                    "Tu último lavado fue a las ${formatTime(current.last)}. " +
-                        "Vuelve a contar a partir de ${fromLabel(current.until)}.",
+                    Glyphs.Hourglass, p.warn, str(R.string.already_title),
+                    str(R.string.already_text, formatTime(current.last), fromLabel(current.until)),
                     onDismiss,
                 )
                 is Overlay.Invalid -> MessageView(Glyphs.Cross, p.warn, current.title, current.message, onDismiss)
@@ -159,15 +162,15 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit, onStartRinse:
             drawPath(partial, p.accent, style = Stroke(stroke * 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         Spacer(Modifier.height(8.dp))
-        Eyebrow("Lavado de ${s.kind.label.lowercase()}", color = p.accent)
+        Eyebrow(str(R.string.done_of_kind, s.kind.label.lowercase()), color = p.accent)
         Text(formatTime(s.time), style = MaterialTheme.typography.displayLarge, color = p.ink)
         Text(
             when {
-                s.today >= s.goal -> "Día completo. Buen trabajo."
-                s.kind == com.jonaykb.kbteeth.data.Kind.MORNING && s.goal >= 3 -> "Uno hecho. El siguiente, después de comer."
-                s.kind == com.jonaykb.kbteeth.data.Kind.MORNING -> "Uno hecho. Esta noche, el otro."
-                s.kind == com.jonaykb.kbteeth.data.Kind.MIDDAY -> "Hecho. Esta noche, el último."
-                else -> "Hecho. Ya puedes ir a dormir."
+                s.today >= s.goal -> str(R.string.done_complete)
+                s.kind == com.jonaykb.kbteeth.data.Kind.MORNING && s.goal >= 3 -> str(R.string.done_morning_3)
+                s.kind == com.jonaykb.kbteeth.data.Kind.MORNING -> str(R.string.done_morning)
+                s.kind == com.jonaykb.kbteeth.data.Kind.MIDDAY -> str(R.string.done_midday)
+                else -> str(R.string.done_night)
             },
             style = MaterialTheme.typography.titleLarge,
             color = p.ink,
@@ -175,21 +178,21 @@ private fun SuccessView(s: Overlay.Success, onDismiss: () -> Unit, onStartRinse:
         )
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("${s.today.coerceAtMost(s.goal)} de ${s.goal} hoy")
-            if (s.streak > 0) Chip("Racha: ${countUp(s.streak)} días", color = p.bg, background = p.ink)
+            Chip(str(R.string.done_count, s.today.coerceAtMost(s.goal), s.goal))
+            if (s.streak > 0) Chip(plural(R.plurals.done_streak, countUp(s.streak)), color = p.bg, background = p.ink)
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            if (s.rinse) "Escupe la pasta sin enjuagarte con agua y sigue con el enjuague bucal."
-            else "Escupe la pasta y no te enjuagues con agua: así el flúor sigue actuando.",
+            if (s.rinse) str(R.string.spit_rinse)
+            else str(R.string.spit),
             style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         if (s.rinse) {
-            KbButton("Empezar enjuague", onStartRinse, color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Drop)
-            Text("o toca fuera para saltarlo", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            KbButton(str(R.string.start_rinse), onStartRinse, color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Drop)
+            Text(str(R.string.skip_rinse), style = MaterialTheme.typography.bodySmall, color = p.muted)
         } else {
-            Text("Toca para cerrar", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Text(str(R.string.ms_tap_close), style = MaterialTheme.typography.bodySmall, color = p.muted)
         }
     }
 }
@@ -213,7 +216,7 @@ private fun MessageView(glyph: ImageVector, tint: Color, title: String, message:
         Text(title, style = MaterialTheme.typography.headlineLarge, color = p.ink, textAlign = TextAlign.Center)
         Text(message, style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
-        KbButton("Entendido", onDismiss)
+        KbButton(str(R.string.common_got_it), onDismiss)
     }
 }
 

@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,9 +49,9 @@ fun UpdateBanner(state: UpdateState) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             GlyphBadge(Glyphs.Download, p.accent)
             Column(Modifier.weight(1f)) {
-                Text("Versión nueva", style = MaterialTheme.typography.titleMedium, color = p.ink)
+                Text(str(R.string.update_new), style = MaterialTheme.typography.titleMedium, color = p.ink)
                 Text(
-                    "${r.versionName} · build ${r.build}",
+                    str(R.string.update_build, r.versionName, r.build),
                     style = MaterialTheme.typography.bodySmall, color = p.muted,
                 )
             }
@@ -66,23 +69,23 @@ fun UpdateSection(state: UpdateState) {
     val p = Kb.colors
     val context = LocalContext.current
     Panel {
-        SectionTitle(Glyphs.Download, "Actualizaciones")
-        val local = if (Updater.installedBuild == 0) "compilación local" else "build ${Updater.installedBuild}"
-        Text("Tienes la ${Updater.installedName} ($local).", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        SectionTitle(Glyphs.Download, str(R.string.update_title))
+        val local = if (Updater.installedBuild == 0) str(R.string.update_local) else str(R.string.update_build_n, Updater.installedBuild)
+        Text(str(R.string.update_have, Updater.installedName, local), style = MaterialTheme.typography.bodyMedium, color = p.muted)
         when (state) {
-            is UpdateState.Idle -> KbButton("Buscar actualizaciones", { Updater.check(context) }, Modifier.fillMaxWidth())
-            is UpdateState.Checking -> KbButton("Buscando…", {}, Modifier.fillMaxWidth(), enabled = false)
+            is UpdateState.Idle -> KbButton(str(R.string.update_check), { Updater.check(context) }, Modifier.fillMaxWidth())
+            is UpdateState.Checking -> KbButton(str(R.string.update_checking), {}, Modifier.fillMaxWidth(), enabled = false)
             is UpdateState.UpToDate -> {
-                Text("Estás en la última versión.", style = MaterialTheme.typography.bodyMedium, color = p.accent)
-                GhostButton("Volver a buscar", { Updater.check(context) }, Modifier.fillMaxWidth())
+                Text(str(R.string.update_latest), style = MaterialTheme.typography.bodyMedium, color = p.accent)
+                GhostButton(str(R.string.update_check_again), { Updater.check(context) }, Modifier.fillMaxWidth())
             }
             is UpdateState.Failed -> if (state.release == null) {
                 Text(state.message, style = MaterialTheme.typography.bodySmall, color = p.warn)
-                GhostButton("Reintentar", { Updater.check(context) }, Modifier.fillMaxWidth())
+                GhostButton(str(R.string.update_retry), { Updater.check(context) }, Modifier.fillMaxWidth())
             } else UpdateAction(state, state.release)
             else -> {
                 val r = state.release ?: return@Panel
-                Text("Disponible: ${r.versionName} (build ${r.build})", style = MaterialTheme.typography.titleMedium, color = p.ink)
+                Text(str(R.string.update_available, r.versionName, r.build), style = MaterialTheme.typography.titleMedium, color = p.ink)
                 UpdateAction(state, r)
             }
         }
@@ -100,15 +103,15 @@ private fun UpdateAction(state: UpdateState, r: Release) {
                 Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.18f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(shown).clip(CircleShape).background(p.accent))
                 }
-                Text("Descargando… ${(state.progress * 100).toInt()} %", style = MaterialTheme.typography.labelMedium, color = p.muted)
+                Text(str(R.string.update_downloading, (state.progress * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = p.muted)
             }
         }
         is UpdateState.Installing ->
-            Text("Instalando… La app se cerrará al terminar: vuelve a abrirla y ya estará actualizada.", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Text(str(R.string.update_installing), style = MaterialTheme.typography.bodySmall, color = p.muted)
         else -> {
             if (state is UpdateState.Failed) Text(state.message, style = MaterialTheme.typography.bodySmall, color = p.warn)
             KbButton(
-                if (state is UpdateState.Failed) "Reintentar" else "Actualizar",
+                if (state is UpdateState.Failed) str(R.string.update_retry) else str(R.string.update_install),
                 { Updater.install(context, r) },
                 Modifier.fillMaxWidth(),
                 color = p.accent, contentColor = p.onAccent, glyph = Glyphs.Download,

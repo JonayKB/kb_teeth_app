@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,39 +53,39 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
     ) {
         item {
             Spacer(Modifier.height(12.dp))
-            Eyebrow("Tus últimas semanas")
-            Text("Historial", style = MaterialTheme.typography.headlineLarge, color = p.ink)
+            Eyebrow(str(R.string.history_eyebrow))
+            Text(str(R.string.tab_history), style = MaterialTheme.typography.headlineLarge, color = p.ink)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile("Racha", stats.streak(), "", "días", Modifier.weight(1f), highlight = true)
-                StatTile("Mejor", stats.bestStreak(), "", "días", Modifier.weight(1f))
-                StatTile("7 días", stats.completeLast(7), "/7", "completos", Modifier.weight(1f))
+                StatTile(str(R.string.history_streak), stats.streak(), "", str(R.string.history_days), Modifier.weight(1f), highlight = true)
+                StatTile(str(R.string.history_best), stats.bestStreak(), "", str(R.string.history_days), Modifier.weight(1f))
+                StatTile(str(R.string.history_7), stats.completeLast(7), "/7", str(R.string.history_complete), Modifier.weight(1f))
             }
         }
         item { MilestonesPanel(stats.streak(), stats.bestStreak()) }
         item {
             Panel {
-                Eyebrow("Calendario")
+                Eyebrow(str(R.string.history_calendar))
                 MonthGrid(stats, today)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Legend(p.accent, if (goal == 1) "hecho" else "$goal lavados")
-                    if (goal > 1) Legend(p.accent.copy(alpha = 0.35f), "a medias")
+                    Legend(p.accent, if (goal == 1) str(R.string.legend_done) else str(R.string.legend_brushes, goal))
+                    if (goal > 1) Legend(p.accent.copy(alpha = 0.35f), str(R.string.legend_half))
                     Legend(p.surfaceAlt, "ninguno")
-                    if (stats.jokers) Legend(p.warn, "comodín")
+                    if (stats.jokers) Legend(p.warn, str(R.string.legend_joker))
                 }
             }
         }
         item {
             Panel {
-                Eyebrow("Tus horas habituales (14 días)")
+                Eyebrow(str(R.string.history_habits))
                 store.activeKinds().forEachIndexed { i, kind ->
                     if (i > 0) Hairline()
                     AverageRow(Glyphs.of(kind), kind.label, stats.averageMinute(kind), p.colorOf(kind))
                 }
             }
         }
-        item { Eyebrow("Día a día", Modifier.padding(top = 6.dp)) }
+        item { Eyebrow(str(R.string.history_daily), Modifier.padding(top = 6.dp)) }
         items(days) { day ->
             val times = stats.byDay[day].orEmpty()
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +135,7 @@ private fun MonthGrid(stats: Stats, today: LocalDate) {
     val jokers = stats.jokersUsed(today).toSet()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("L", "M", "X", "J", "V", "S", "D").forEach {
+            str(R.string.weekday_initials).split(',').forEach {
                 Text(
                     it, Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = p.muted,

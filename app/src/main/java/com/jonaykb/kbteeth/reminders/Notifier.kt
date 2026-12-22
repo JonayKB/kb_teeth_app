@@ -1,5 +1,7 @@
 package com.jonaykb.kbteeth.reminders
 
+import com.jonaykb.kbteeth.str
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -20,8 +22,8 @@ object Notifier {
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Recordatorios de dientes", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Avisos para lavarte los dientes"
+            NotificationChannel(CHANNEL, str(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = str(R.string.channel_reminders_text)
             }
         )
     }
@@ -33,21 +35,21 @@ object Notifier {
 
         val store = Store(context)
         val how = when (store.method) {
-            Method.NFC -> "Ve al baño y acerca el móvil a la etiqueta NFC."
-            Method.QR -> "Ve al baño y escanea el código QR."
+            Method.NFC -> str(R.string.notif_how_nfc)
+            Method.QR -> str(R.string.notif_how_qr)
             Method.BUTTON ->
-                if (store.timerEnabled) "Pulsa \"Empezar a lavarme\" y sigue el temporizador."
-                else "Cuando termines, pulsa \"Ya me he lavado\"."
+                if (store.timerEnabled) str(R.string.notif_how_timer)
+                else str(R.string.notif_how_button)
         }
         val (title, text) = when {
-            nags > 0 -> "Aún no te has lavado los dientes" to "Aviso ${nags + 1}. $how"
-            kind == Kind.MORNING -> "Buenos días: toca lavarse los dientes" to how
-            kind == Kind.MIDDAY -> "Después de comer: toca lavarse los dientes" to how
-            store.mode == com.jonaykb.kbteeth.data.Mode.FIXED -> "Antes de dormir: lávate los dientes" to how
+            nags > 0 -> str(R.string.notif_nag) to str(R.string.notif_nag_text, nags + 1, how)
+            kind == Kind.MORNING -> str(R.string.notif_morning) to how
+            kind == Kind.MIDDAY -> str(R.string.notif_midday) to how
+            store.mode == com.jonaykb.kbteeth.data.Mode.FIXED -> str(R.string.notif_night_fixed) to how
             else -> {
                 val bed = Planner.bedtimeFor(store, store.load(Kind.NIGHT).anchor)
-                "Prepárate para dormir" to
-                    "Lávate los dientes y a la cama sobre las ${formatTime(bed)}."
+                str(R.string.notif_bed) to
+                    str(R.string.notif_bed_text, formatTime(bed))
             }
         }
 
@@ -59,9 +61,9 @@ object Notifier {
         // Con la etiqueta no hay botón de "hecho": solo cuenta si la escaneas en el baño.
         val action = when (store.method) {
             Method.NFC -> null
-            Method.QR -> "Escanear QR" to MainActivity.ACTION_SCAN_QR
+            Method.QR -> str(R.string.friends_scan_qr) to MainActivity.ACTION_SCAN_QR
             Method.BUTTON ->
-                (if (store.timerEnabled) "Empezar a lavarme" else "Ya me he lavado") to MainActivity.ACTION_BRUSH_NOW
+                (if (store.timerEnabled) str(R.string.home_start) else str(R.string.home_done_button)) to MainActivity.ACTION_BRUSH_NOW
         }?.let { (label, intentAction) ->
             val pi = PendingIntent.getActivity(
                 context, kind.requestCode + 10,

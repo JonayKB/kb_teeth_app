@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -42,16 +45,20 @@ import com.jonaykb.kbteeth.data.Store
 /** Versión del asistente. Subirla hace que se vuelva a mostrar a quien ya lo completó. */
 const val SETUP_VERSION = 1
 
-private enum class Step(val title: String, val subtitle: String) {
-    WELCOME("Vamos a prepararlo", "Un par de minutos y te dejo los avisos a tu medida. Todo se puede cambiar luego en Ajustes."),
-    GOAL("¿Cuántas veces al día?", "Cuenta un lavado por cada momento del día."),
-    MODE("¿Cuándo te aviso?", "Elige cómo calculo la hora de cada aviso."),
-    TIMES("Tus horarios", ""),
-    NAGS("Si no me haces caso", "Cada aviso se repite hasta que registres el lavado."),
-    EXTRAS("Al lavarte", "Lo que pasa al registrar un lavado, la racha y el cepillo."),
-    METHOD("¿Cómo lo registras?", "Para que cuente, demuestra que estás en el baño. Se puede cambiar luego en Ajustes."),
-    PERMISSIONS("Permisos", "Sin estos permisos los avisos pueden llegar tarde o no llegar."),
-    TAG("Prepáralo", ""),
+private enum class Step(private val titleRes: Int, private val subtitleRes: Int) {
+    WELCOME(R.string.step_welcome, R.string.step_welcome_subtitle),
+    GOAL(R.string.step_goal, R.string.step_goal_subtitle),
+    MODE(R.string.step_mode, R.string.step_mode_subtitle),
+    TIMES(R.string.step_times, 0),
+    NAGS(R.string.step_nags, R.string.step_nags_subtitle),
+    EXTRAS(R.string.step_extras, R.string.step_extras_subtitle),
+    METHOD(R.string.step_method, R.string.step_method_subtitle),
+    PERMISSIONS(R.string.step_permissions, R.string.step_permissions_subtitle),
+    TAG(R.string.step_tag, 0),
+    ;
+
+    val title: String get() = if (titleRes == 0) "" else str(titleRes)
+    val subtitle: String get() = if (subtitleRes == 0) "" else str(subtitleRes)
 }
 
 /** Asistente que se muestra la primera vez que se abre la app. */
@@ -101,7 +108,7 @@ fun SetupScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Eyebrow(if (s == Step.WELCOME) "KB Teeth" else "Paso $i de ${steps.size - 1}")
+                Eyebrow(if (s == Step.WELCOME) "KB Teeth" else str(R.string.step_of, i, steps.size - 1))
                 Text(s.title, style = MaterialTheme.typography.headlineLarge, color = p.ink)
                 val subtitle = when (s) {
                     Step.TIMES -> timesSubtitle(store.mode)
@@ -118,20 +125,20 @@ fun SetupScreen(
                     Step.NAGS -> Panel { NagsEditor(store, onChanged) }
                     Step.EXTRAS -> Panel {
                         ToggleRow(
-                            "Temporizador de 2 minutos",
-                            "Te guía zona por zona y el lavado cuenta al terminarlo",
+                            str(R.string.timer_setting),
+                            str(R.string.setup_timer_text),
                             store.timerEnabled,
                         ) { store.timerEnabled = it; onChanged() }
                         Hairline()
-                        ToggleRow("Sonido", "Además de la vibración", store.feedbackSound) {
+                        ToggleRow(str(R.string.setup_sound), str(R.string.sound_setting_text), store.feedbackSound) {
                             store.feedbackSound = it
                             onChanged()
                         }
                         Hairline()
                         HabitsEditor(store, onChanged, showChangedButton = false)
                         Hairline()
-                        Eyebrow("Tema")
-                        Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
+                        Eyebrow(str(R.string.setup_theme))
+                        Segmented(listOf(str(R.string.theme_system), str(R.string.theme_light), str(R.string.theme_dark)), store.themeMode, onThemeChange)
                     }
                     Step.METHOD -> MethodChoices(store, onCancelWrite, onChanged)
                     Step.PERMISSIONS -> PermissionsSection(store, onChanged, showTitle = false)
@@ -144,15 +151,15 @@ fun SetupScreen(
             Modifier.fillMaxWidth().padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (index > 0) GhostButton("Atrás", { if (write.writing) onCancelWrite(); index-- })
+            if (index > 0) GhostButton(str(R.string.setup_back), { if (write.writing) onCancelWrite(); index-- })
             Spacer(Modifier.weight(1f))
             val last = index == steps.lastIndex
             KbButton(
                 when {
-                    step == Step.WELCOME -> "Empezar"
-                    last && !store.methodReady() -> "Más tarde"
-                    last -> "Terminar"
-                    else -> "Siguiente"
+                    step == Step.WELCOME -> str(R.string.setup_start)
+                    last && !store.methodReady() -> str(R.string.rinse_later)
+                    last -> str(R.string.setup_finish)
+                    else -> str(R.string.setup_next)
                 },
                 {
                     if (write.writing) onCancelWrite()
@@ -167,26 +174,26 @@ fun SetupScreen(
 }
 
 private fun tagSubtitle(method: com.jonaykb.kbteeth.data.Method) = when (method) {
-    com.jonaykb.kbteeth.data.Method.NFC -> "Escribe la etiqueta del baño. Solo cuentan los lavados registrados con ella."
-    com.jonaykb.kbteeth.data.Method.QR -> "Guarda o imprime tu código y pégalo junto al lavabo. Solo vale este."
-    com.jonaykb.kbteeth.data.Method.BUTTON -> "Con el botón no hay nada que preparar."
+    com.jonaykb.kbteeth.data.Method.NFC -> str(R.string.setup_tag_nfc)
+    com.jonaykb.kbteeth.data.Method.QR -> str(R.string.setup_tag_qr)
+    com.jonaykb.kbteeth.data.Method.BUTTON -> str(R.string.setup_tag_button)
 }
 
 private fun timesSubtitle(mode: Mode) = when (mode) {
-    Mode.FIXED -> "A qué hora te aviso cada día."
-    Mode.ALARM -> "Los avisos salen de tu alarma. Ajusta los márgenes."
-    Mode.DYNAMIC -> "Es el punto de partida. Si fallas un aviso, lo iré moviendo yo."
+    Mode.FIXED -> str(R.string.setup_times_fixed)
+    Mode.ALARM -> str(R.string.setup_times_alarm)
+    Mode.DYNAMIC -> str(R.string.setup_times_dynamic)
 }
 
 @Composable
 private fun Welcome() {
     val p = Kb.colors
     Panel {
-        Feature(Glyphs.Tag, p.accent, "Solo cuenta en el baño", "Registras el lavado con una etiqueta NFC o un código QR junto al lavabo.")
+        Feature(Glyphs.Tag, p.accent, str(R.string.feature_bathroom), str(R.string.feature_bathroom_text))
         Hairline()
-        Feature(Glyphs.Bell, p.warn, "Insisto hasta que lo hagas", "Si no te lavas, repito el aviso cada pocos minutos.")
+        Feature(Glyphs.Bell, p.warn, str(R.string.feature_nag), str(R.string.feature_nag_text))
         Hairline()
-        Feature(Glyphs.Dial, p.night, "A tu horario", "Horas fijas, según tu alarma o aprendiendo cuándo sueles poder.")
+        Feature(Glyphs.Dial, p.night, str(R.string.feature_schedule), str(R.string.feature_schedule_text))
     }
 }
 

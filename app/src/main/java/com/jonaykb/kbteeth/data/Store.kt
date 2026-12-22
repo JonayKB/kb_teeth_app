@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.data
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.content.Context
 import android.content.SharedPreferences
 import java.util.UUID
@@ -7,41 +10,53 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /** Momentos del día en los que hay que lavarse los dientes (en orden). */
-enum class Kind(val key: String, val requestCode: Int, val notificationId: Int, val label: String) {
-    MORNING("morning", 1, 101, "Mañana"),
-    MIDDAY("midday", 4, 103, "Mediodía"),
-    NIGHT("night", 2, 102, "Noche"),
+enum class Kind(val key: String, val requestCode: Int, val notificationId: Int, private val labelRes: Int) {
+    MORNING("morning", 1, 101, R.string.kind_morning),
+    MIDDAY("midday", 4, 103, R.string.kind_midday),
+    NIGHT("night", 2, 102, R.string.kind_night),
+    ;
+
+    val label: String get() = str(labelRes)
 }
 
 /** Cómo se calculan los avisos. */
-enum class Mode(val label: String) {
+enum class Mode(private val labelRes: Int) {
     /** Siempre a la misma hora. */
-    FIXED("Horas fijas"),
+    FIXED(R.string.mode_fixed),
     /** Mañana después de la alarma; noche según la hora a la que te levantas mañana. */
-    ALARM("Según tu alarma"),
+    ALARM(R.string.mode_alarm),
     /** Como [ALARM], pero cada aviso fallado se mueve hacia las horas en las que sí te lavas. */
-    DYNAMIC("Dinámico"),
+    DYNAMIC(R.string.mode_dynamic),
+    ;
+
+    val label: String get() = str(labelRes)
 }
 
 /** Cómo se demuestra que te has lavado los dientes. */
-enum class Method(val label: String) {
+enum class Method(private val labelRes: Int) {
     /** Acercar el móvil a la etiqueta NFC del baño (lo más difícil de engañar). */
-    NFC("Etiqueta NFC"),
+    NFC(R.string.method_nfc),
     /** Escanear con la cámara un código QR impreso y pegado en el baño. */
-    QR("Código QR"),
+    QR(R.string.method_qr),
     /** Pulsar un botón en la app o en el aviso. Sin comprobación. */
-    BUTTON("Solo botón"),
+    BUTTON(R.string.method_button),
+    ;
+
+    val label: String get() = str(labelRes)
 }
 
 /** Cuándo usar el enjuague bucal. */
-enum class RinseMoment(val label: String) {
+enum class RinseMoment(private val labelRes: Int) {
     /** Nada más terminar el cepillado, encadenado al temporizador. */
-    AFTER("Justo después"),
+    AFTER(R.string.rinse_after),
     /**
      * Un rato después del lavado, con un aviso. Es lo que recomienda el NHS: enjuagarse justo
      * después se lleva el flúor que deja la pasta.
      */
-    LATER("Más tarde"),
+    LATER(R.string.rinse_later),
+    ;
+
+    val label: String get() = str(labelRes)
 }
 
 /** Momentos activos según cuántas veces al día quieres lavarte. 1 = solo la noche (la más importante). */
@@ -159,6 +174,7 @@ class Store(context: Context) {
     fun addRinse(time: Long) {
         val list = (rinses() + time).sorted().takeLast(2000)
         p.edit().putString("rinses", list.joinToString(",")).commit()
+        saveOffsets(mapOf(time to currentOffset(time)))
     }
 
     // --- Social (ver social/Social.kt); todo es propio de este móvil y no va en la copia ---
@@ -182,6 +198,18 @@ class Store(context: Context) {
     var socialLastSync: Long
         get() = p.getLong("socialLastSync", 0L)
         set(v) { p.edit().putLong("socialLastSync", v).commit() }
+    /** Última vez que se trajeron de la cuenta los lavados de otros móviles. */
+    var socialLastPull: Long
+        get() = p.getLong("socialLastPull", 0L)
+        set(v) { p.edit().putLong("socialLastPull", v).commit() }
+    /** Ya se subió a la cuenta todo el historial del móvil. */
+    var socialBackfilled: Boolean
+        get() = p.getBoolean("socialBackfilled", false)
+        set(v) { p.edit().putBoolean("socialBackfilled", v).commit() }
+    /** Huella de la última copia de ajustes guardada en la cuenta. */
+    var socialBackupHash: String
+        get() = p.getString("socialBackupHash", "")!!
+        set(v) { p.edit().putString("socialBackupHash", v).commit() }
     /** Retos pendientes ya avisados (ids separados por ','). */
     var socialSeenInvites: String
         get() = p.getString("socialSeenInvites", "")!!
@@ -314,12 +342,59 @@ class Store(context: Context) {
     fun ensureToken(): String = tagToken ?: UUID.randomUUID().toString().also { tagToken = it }
 
     // --- Registro de lavados ---
-    fun brushes(): List<Long> =
-        p.getString("brushes", "")!!.split(',').mapNotNull { it.toLongOrNull() }.sorted()
+    fun brushes(): List<Long> {
+        loadOffsets()
+        return p.getString("brushes", "")!!.split(',').mapNotNull { it.toLongOrNull() }.sorted()
+    }
 
     fun addBrush(time: Long) {
         val list = (brushes() + time).sorted().takeLast(2000)
         p.edit().putString("brushes", list.joinToString(",")).commit()
+        saveOffsets(mapOf(time to currentOffset(time)))
+    }
+
+    /**
+     * Junta lavados que vienen de otro móvil (los que ya estaban no se repiten), con el desfase
+     * horario con el que se hicieron si se conoce.
+     */
+    fun mergeBrushes(times: Map<Long, Int?>): Int = merge("brushes", brushes(), times)
+
+    fun mergeRinses(times: Map<Long, Int?>): Int = merge("rinses", rinses(), times)
+
+    private fun merge(key: String, have: List<Long>, times: Map<Long, Int?>): Int {
+        val known = have.toHashSet()
+        val added = times.keys.filter { known.add(it) }
+        if (added.isNotEmpty()) p.edit().putString(key, (have + added).sorted().takeLast(2000).joinToString(",")).commit()
+        val mine = offsets()
+        saveOffsets(times.filter { (t, o) -> o != null && t !in mine }.mapValues { it.value!! })
+        return added.size
+    }
+
+    // --- Husos horarios ---
+    // "offsets" guarda, por la hora exacta de cada lavado o enjuague, el desfase horario (en
+    // segundos) que tenía el móvil al hacerlo: "hora:segundos,...". Los anteriores a esto no lo tienen
+    // y se ven con la zona actual.
+
+    /** Desfase horario con el que se hizo [time] (o el de la zona actual para ese momento). */
+    fun offsetOf(time: Long): Int = offsets()[time] ?: currentOffset(time)
+
+    private fun currentOffset(time: Long) =
+        java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.ofEpochMilli(time)).totalSeconds
+
+    private fun offsets(): Map<Long, Int> = p.getString("offsets", "")!!.split(',').mapNotNull {
+        val (t, o) = it.split(':').takeIf { x -> x.size == 2 } ?: return@mapNotNull null
+        (t.toLongOrNull() ?: return@mapNotNull null) to (o.toIntOrNull() ?: return@mapNotNull null)
+    }.toMap()
+
+    private fun saveOffsets(add: Map<Long, Int>) {
+        if (add.isEmpty()) return
+        val all = (offsets() + add).entries.sortedBy { it.key }.takeLast(4000)
+        p.edit().putString("offsets", all.joinToString(",") { "${it.key}:${it.value}" }).commit()
+        loadOffsets()
+    }
+
+    private fun loadOffsets() {
+        com.jonaykb.kbteeth.ui.RecordedZones.offsets = offsets()
     }
 
     fun brushedSince(time: Long): Boolean = brushes().any { it >= time }

@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -54,17 +57,24 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** Permisos que se dan en una pantalla de ajustes del sistema: antes se explica por qué. */
-enum class PermissionPrompt(val title: String, val text: String) {
-    NOTIFICATIONS("Notificaciones", "Necesito poder enviarte notificaciones para avisarte de lavarte los dientes."),
-    EXACT_ALARMS("Alarmas y recordatorios", "Activa \"Alarmas y recordatorios\" para que los avisos lleguen a su hora exacta."),
-    NFC("Activar NFC", "El NFC está apagado. Actívalo para poder registrar los lavados con la etiqueta del baño."),
+enum class PermissionPrompt(private val titleRes: Int, private val textRes: Int) {
+    NOTIFICATIONS(R.string.prompt_notifications, R.string.prompt_notifications_text),
+    EXACT_ALARMS(R.string.prompt_exact_alarms, R.string.prompt_exact_alarms_text),
+    NFC(R.string.prompt_nfc, R.string.prompt_nfc_text),
+    ;
+
+    val title: String get() = if (titleRes == 0) "" else str(titleRes)
+    val text: String get() = if (textRes == 0) "" else str(textRes)
 }
 
-private enum class Tab(val label: String, val glyph: () -> ImageVector) {
-    HOME("Hoy", { Glyphs.Dial }),
-    HISTORY("Historial", { Glyphs.Calendar }),
-    SOCIAL("Amigos", { Glyphs.People }),
-    SETTINGS("Ajustes", { Glyphs.Sliders }),
+private enum class Tab(private val labelRes: Int, val glyph: () -> ImageVector) {
+    HOME(R.string.tab_home, { Glyphs.Dial }),
+    HISTORY(R.string.tab_history, { Glyphs.Calendar }),
+    SOCIAL(R.string.tab_social, { Glyphs.People }),
+    SETTINGS(R.string.settings_title, { Glyphs.Sliders }),
+    ;
+
+    val label: String get() = if (labelRes == 0) "" else str(labelRes)
 }
 
 /** Estado de la escritura de la etiqueta NFC. */
@@ -108,8 +118,8 @@ fun AppRoot(
             containerColor = p.surface,
             title = { Text(prompt.title, style = MaterialTheme.typography.headlineSmall, color = p.ink) },
             text = { Text(prompt.text, style = MaterialTheme.typography.bodyLarge, color = p.muted) },
-            confirmButton = { TextButton(onClick = onPromptAccept) { Text("Abrir ajustes", color = p.accent) } },
-            dismissButton = { TextButton(onClick = onPromptDismiss) { Text("Ahora no", color = p.muted) } },
+            confirmButton = { TextButton(onClick = onPromptAccept) { Text(str(R.string.open_settings), color = p.accent) } },
+            dismissButton = { TextButton(onClick = onPromptDismiss) { Text(str(R.string.common_not_now), color = p.muted) } },
         )
     }
 

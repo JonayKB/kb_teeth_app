@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -24,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,7 +67,7 @@ import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.reminders.Planner
 import com.jonaykb.kbteeth.reminders.Reminders
 
-private const val EMERGENCY_PHRASE = "LO PROMETO"
+private val EMERGENCY_PHRASE get() = str(R.string.emergency_phrase)
 
 fun hasNotifications(context: Context) =
     NotificationManagerCompat.from(context).areNotificationsEnabled() &&
@@ -76,7 +80,7 @@ fun ignoresBattery(context: Context) =
 
 /** Nombre de la app que puso la alarma, para saber de dónde sale. */
 fun appName(context: Context, pkg: String?): String {
-    if (pkg == null) return "app del reloj"
+    if (pkg == null) return str(R.string.clock_app_fallback)
     return runCatching {
         val pm = context.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
@@ -85,15 +89,15 @@ fun appName(context: Context, pkg: String?): String {
 
 /** Lo que falta para que la app funcione bien. */
 fun missingSetup(context: Context, store: Store): List<String> = buildList {
-    if (!hasNotifications(context)) add("Notificaciones")
-    if (!Planner.canExact(context)) add("Alarmas exactas")
+    if (!hasNotifications(context)) add(str(R.string.perm_notifications))
+    if (!Planner.canExact(context)) add(str(R.string.perm_exact))
     when (store.method) {
         Method.NFC -> {
             val nfc = NfcAdapter.getDefaultAdapter(context)
-            if (nfc == null) add("Este móvil no tiene NFC: usa el QR") else if (!nfc.isEnabled) add("Activar NFC")
-            if (!store.tagWritten) add("Escribir la etiqueta")
+            if (nfc == null) add(str(R.string.todo_no_nfc)) else if (!nfc.isEnabled) add(str(R.string.todo_enable_nfc))
+            if (!store.tagWritten) add(str(R.string.todo_write_tag))
         }
-        Method.QR -> if (!store.qrSaved) add("Guardar el código QR")
+        Method.QR -> if (!store.qrSaved) add(str(R.string.todo_save_qr))
         Method.BUTTON -> Unit
     }
 }
@@ -120,15 +124,15 @@ fun SettingsScreen(
     ) {
         Spacer(Modifier.height(12.dp))
         Column {
-            Eyebrow("Configuración")
-            Text("Ajustes", style = MaterialTheme.typography.headlineLarge, color = p.ink)
+            Eyebrow(str(R.string.settings_eyebrow))
+            Text(str(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = p.ink)
         }
         MethodSection(store, write, onStartWrite, onCancelWrite, onChanged)
         PermissionsSection(store, onChanged)
         Panel {
-            SectionTitle(Glyphs.Contrast, "Apariencia")
-            Segmented(listOf("Sistema", "Claro", "Oscuro"), store.themeMode, onThemeChange)
-            ToggleRow("Fondo según la hora", "Cálido al amanecer y al atardecer, más oscuro de noche", store.timeTint) {
+            SectionTitle(Glyphs.Contrast, str(R.string.settings_appearance))
+            Segmented(listOf(str(R.string.theme_system), str(R.string.theme_light), str(R.string.theme_dark)), store.themeMode, onThemeChange)
+            ToggleRow(str(R.string.settings_time_tint), str(R.string.settings_time_tint_text), store.timeTint) {
                 store.timeTint = it
                 onChanged()
             }
@@ -136,13 +140,13 @@ fun SettingsScreen(
         RoutineSection(store, onChanged)
         if (store.mode == Mode.DYNAMIC) {
             Panel {
-                SectionTitle(Glyphs.Sliders, "Lo aprendido")
+                SectionTitle(Glyphs.Sliders, str(R.string.settings_learned))
                 DynamicInfo(store, onChanged)
             }
         }
         RemindersSection(store, onChanged)
         Panel {
-            SectionTitle(Glyphs.Tooth, "Racha y cepillo")
+            SectionTitle(Glyphs.Tooth, str(R.string.settings_streak_brush))
             HabitsEditor(store, onChanged)
         }
         RinseSection(store, onChanged)
@@ -150,7 +154,7 @@ fun SettingsScreen(
         BackupSection(onChanged, onThemeChange)
         UpdateSection(com.jonaykb.kbteeth.update.Updater.state)
         if (store.method != Method.BUTTON) EmergencySection(store.method, onChanged)
-        GhostButton("Repetir la configuración inicial", onRestartSetup, Modifier.fillMaxWidth())
+        GhostButton(str(R.string.settings_restart_setup), onRestartSetup, Modifier.fillMaxWidth())
         Text(
             "KB Teeth",
             Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -180,8 +184,8 @@ internal fun PermissionsSection(store: Store, onChanged: () -> Unit, showTitle: 
     val nfc = NfcAdapter.getDefaultAdapter(context)
 
     Panel {
-        if (showTitle) SectionTitle(Glyphs.Bell, "Permisos")
-        PermissionRow(Glyphs.Bell, "Notificaciones", "Para poder avisarte", hasNotifications(context)) {
+        if (showTitle) SectionTitle(Glyphs.Bell, str(R.string.settings_permissions))
+        PermissionRow(Glyphs.Bell, str(R.string.perm_notifications), str(R.string.perm_notifications_text), hasNotifications(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
@@ -190,7 +194,7 @@ internal fun PermissionsSection(store: Store, onChanged: () -> Unit, showTitle: 
                 )
             }
         }
-        PermissionRow(Glyphs.Timer, "Alarmas exactas", "Avisos a su hora", Planner.canExact(context)) {
+        PermissionRow(Glyphs.Timer, str(R.string.perm_exact), str(R.string.perm_exact_text), Planner.canExact(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 context.startActivity(
                     Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
@@ -198,23 +202,23 @@ internal fun PermissionsSection(store: Store, onChanged: () -> Unit, showTitle: 
             }
         }
         PermissionRow(
-            Glyphs.Alarm, "Tu alarma",
-            if (wake.fromAlarm) "Detectada: ${shortWhen(wake.time)} · ${appName(context, wake.source)}"
-            else "No hay alarma en las próximas 30 h",
+            Glyphs.Alarm, str(R.string.perm_alarm),
+            if (wake.fromAlarm) str(R.string.perm_alarm_found, shortWhen(wake.time), appName(context, wake.source))
+            else str(R.string.perm_alarm_none),
             wake.fromAlarm, action = null,
         ) {}
         if (store.method == Method.NFC) {
             PermissionRow(
                 Glyphs.Tag, "NFC",
                 when {
-                    nfc == null -> "Este móvil no tiene NFC"
-                    nfc.isEnabled -> "Activado"
-                    else -> "Desactivado"
+                    nfc == null -> str(R.string.perm_no_nfc)
+                    nfc.isEnabled -> str(R.string.perm_nfc_on)
+                    else -> str(R.string.perm_nfc_off)
                 },
-                nfc?.isEnabled == true, action = if (nfc == null) null else "Activar",
+                nfc?.isEnabled == true, action = if (nfc == null) null else str(R.string.perm_enable),
             ) { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
         }
-        PermissionRow(Glyphs.Battery, "Batería sin restricciones", "Evita avisos retrasados", ignoresBattery(context)) {
+        PermissionRow(Glyphs.Battery, str(R.string.perm_battery), str(R.string.perm_battery_text), ignoresBattery(context)) {
             context.startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
             )
@@ -228,7 +232,7 @@ private fun PermissionRow(
     title: String,
     detail: String,
     ok: Boolean,
-    action: String? = "Permitir",
+    action: String? = str(R.string.perm_allow),
     onRequest: () -> Unit,
 ) {
     val p = Kb.colors
@@ -276,12 +280,12 @@ internal fun TagSection(
             TagPulse(active = write.writing, tint = if (store.tagWritten) p.accent else p.bg)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow("Etiqueta del baño", color = sub)
+                Eyebrow(str(R.string.tag_title), color = sub)
                 Text(
                     when {
-                        write.writing -> "Acerca la etiqueta"
-                        store.tagWritten -> "Configurada"
-                        else -> "Sin configurar"
+                        write.writing -> str(R.string.tag_writing)
+                        store.tagWritten -> str(R.string.tag_ready)
+                        else -> str(R.string.tag_missing)
                     },
                     style = MaterialTheme.typography.headlineSmall,
                     color = fg,
@@ -290,9 +294,9 @@ internal fun TagSection(
         }
         Text(
             when {
-                write.writing -> "Pon la etiqueta en la parte de atrás del móvil y no la muevas hasta que acabe."
-                store.tagWritten -> "Solo cuentan los lavados registrados con tu etiqueta. Puedes escribir más como repuesto."
-                else -> "Usa una pegatina NFC (NTAG213 o NTAG215). Escríbela aquí y pégala junto al lavabo."
+                write.writing -> str(R.string.tag_writing_text)
+                store.tagWritten -> str(R.string.tag_ready_text)
+                else -> str(R.string.tag_missing_text)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = sub,
@@ -300,19 +304,20 @@ internal fun TagSection(
         write.message?.let {
             Text(it, style = MaterialTheme.typography.labelLarge, color = if (write.ok) p.accent else p.warn)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (write.writing) {
-                GhostButton("Cancelar", onCancelWrite, color = fg)
+                GhostButton(str(R.string.common_cancel), onCancelWrite, color = fg)
             } else {
                 KbButton(
-                    if (store.tagWritten) "Escribir otra" else "Escribir etiqueta",
+                    if (store.tagWritten) str(R.string.tag_write_another) else str(R.string.tag_write),
                     onStartWrite,
                     color = if (store.tagWritten) p.ink else p.accent,
                     contentColor = if (store.tagWritten) p.bg else p.onAccent,
                     glyph = Glyphs.Tag,
                 )
                 if (store.tagWritten) {
-                    GhostButton("Invalidar", {
+                    GhostButton(str(R.string.tag_invalidate), {
                         store.tagToken = null
                         store.tagWritten = false
                         onChanged()
@@ -350,19 +355,19 @@ private fun TagPulse(active: Boolean, tint: androidx.compose.ui.graphics.Color) 
 private fun RegisterSection(store: Store, onChanged: () -> Unit) {
     fun set(block: () -> Unit) { block(); onChanged() }
     Panel {
-        SectionTitle(Glyphs.Hourglass, "Registro")
+        SectionTitle(Glyphs.Hourglass, str(R.string.settings_logging))
         Stepper(
-            "Espera entre registros", store.cooldownMin, ::durationLabel, 30, 30, 8 * 60,
-            detail = "Evita registrar dos veces seguidas",
+            str(R.string.cooldown), store.cooldownMin, ::durationLabel, 30, 30, 8 * 60,
+            detail = str(R.string.cooldown_text),
         ) { set { store.cooldownMin = it } }
         Hairline()
         ToggleRow(
-            "Temporizador de 2 minutos",
-            "Al escanear empieza la cuenta atrás; el lavado cuenta al terminarla",
+            str(R.string.timer_setting),
+            str(R.string.timer_setting_text),
             store.timerEnabled,
         ) { set { store.timerEnabled = it } }
         Hairline()
-        ToggleRow("Sonido al registrar", "Además de la vibración", store.feedbackSound) {
+        ToggleRow(str(R.string.sound_setting), str(R.string.sound_setting_text), store.feedbackSound) {
             set { store.feedbackSound = it }
         }
     }
@@ -373,40 +378,39 @@ private fun RinseSection(store: Store, onChanged: () -> Unit) {
     val p = Kb.colors
     fun set(block: () -> Unit) { block(); onChanged() }
     Panel {
-        SectionTitle(Glyphs.Drop, "Enjuague bucal")
+        SectionTitle(Glyphs.Drop, str(R.string.rinse_title))
         ToggleRow(
-            "Usar enjuague",
-            "Cuenta atrás para enjuagarte después de lavarte los dientes",
+            str(R.string.rinse_use),
+            str(R.string.rinse_use_text),
             store.rinseEnabled,
         ) { set { store.rinseEnabled = it } }
         if (store.rinseEnabled) {
-            Eyebrow("Cuándo")
+            Eyebrow(str(R.string.rinse_when))
             Segmented(RinseMoment.entries.map { it.label }, store.rinseMoment.ordinal, {
                 set { store.rinseMoment = RinseMoment.entries[it] }
             })
             Text(
                 when (store.rinseMoment) {
-                    RinseMoment.AFTER -> "Al acabar el temporizador del cepillado empieza el del enjuague."
+                    RinseMoment.AFTER -> str(R.string.rinse_after_text)
                     RinseMoment.LATER ->
-                        "Te aviso un rato después. Es lo que recomiendan los dentistas: enjuagarte justo " +
-                            "después se lleva el flúor que deja la pasta."
+                        str(R.string.rinse_later_text)
                 },
                 style = MaterialTheme.typography.bodySmall, color = p.muted,
             )
             if (store.rinseMoment == RinseMoment.LATER) {
                 Stepper(
-                    "Avisarme tras", store.rinseDelayMin, ::durationLabel, 15, 15, 180,
-                    detail = "Tiempo desde el lavado",
+                    str(R.string.rinse_delay), store.rinseDelayMin, ::durationLabel, 15, 15, 180,
+                    detail = str(R.string.rinse_delay_text),
                 ) { set { store.rinseDelayMin = it } }
             }
             Hairline()
-            Eyebrow("Después de")
-            Segmented(listOf("El de la noche", "Todos"), if (store.rinseNightOnly) 0 else 1, {
+            Eyebrow(str(R.string.rinse_after_which))
+            Segmented(listOf(str(R.string.rinse_night_only), str(R.string.rinse_all)), if (store.rinseNightOnly) 0 else 1, {
                 set { store.rinseNightOnly = it == 0 }
             })
             Stepper(
-                "Duración", store.rinseSeconds, { "$it s" }, 15, 15, 90,
-                detail = "Mira la etiqueta: la mayoría pide 30 o 60 s",
+                str(R.string.rinse_duration), store.rinseSeconds, { str(R.string.fmt_seconds, it) }, 15, 15, 90,
+                detail = str(R.string.rinse_duration_text),
             ) { set { store.rinseSeconds = it } }
         }
     }
@@ -416,16 +420,16 @@ private fun RinseSection(store: Store, onChanged: () -> Unit) {
 private fun RemindersSection(store: Store, onChanged: () -> Unit) {
     fun set(block: () -> Unit) { block(); onChanged() }
     Panel {
-        SectionTitle(Glyphs.Bell, "Avisos")
+        SectionTitle(Glyphs.Bell, str(R.string.settings_reminders))
         NagsEditor(store, onChanged, withCooldown = false)
         Hairline()
         Stepper(
-            "Corregir alarma", store.alarmFixMin, { if (it == 0) "No" else "+${durationLabel(it)}" }, 15, 0, 120,
-            detail = if (com.jonaykb.kbteeth.data.isXiaomi()) "Tu Xiaomi da la alarma 1 h antes de la real"
-            else "Si la alarma detectada sale antes de la real",
+            str(R.string.alarm_fix), store.alarmFixMin, { if (it == 0) str(R.string.common_no) else "+${durationLabel(it)}" }, 15, 0, 120,
+            detail = if (com.jonaykb.kbteeth.data.isXiaomi()) str(R.string.alarm_fix_xiaomi)
+            else str(R.string.alarm_fix_text),
         ) { set { store.alarmFixMin = it } }
         Hairline()
-        ToggleRow("Resumen semanal", "Los lunes, cómo te fue la semana anterior", store.weeklyEnabled) {
+        ToggleRow(str(R.string.weekly), str(R.string.weekly_text), store.weeklyEnabled) {
             set { store.weeklyEnabled = it }
         }
     }
@@ -435,11 +439,11 @@ private fun RemindersSection(store: Store, onChanged: () -> Unit) {
 private fun RoutineSection(store: Store, onChanged: () -> Unit) {
     val p = Kb.colors
     Panel {
-        SectionTitle(Glyphs.Dial, "Rutina")
-        Eyebrow("Veces al día")
+        SectionTitle(Glyphs.Dial, str(R.string.settings_routine))
+        Eyebrow(str(R.string.routine_times))
         Segmented(listOf("1", "2", "3"), store.dailyGoal - 1, { store.dailyGoal = it + 1; onChanged() })
-        Eyebrow("Modo")
-        Segmented(listOf("Fijas", "Alarma", "Dinámico"), store.mode.ordinal, {
+        Eyebrow(str(R.string.routine_mode))
+        Segmented(listOf(str(R.string.mode_short_fixed), str(R.string.mode_short_alarm), str(R.string.mode_dynamic)), store.mode.ordinal, {
             store.mode = Mode.entries[it]
             onChanged()
         })
@@ -458,14 +462,14 @@ private fun EmergencySection(method: Method, onChanged: () -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
 
     Panel {
-        SectionTitle(Glyphs.Warn, "Emergencia")
+        SectionTitle(Glyphs.Warn, str(R.string.emergency))
         if (!open) {
-            val what = if (method == Method.QR) "el código" else "la etiqueta"
-            Text("Solo si has perdido $what.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-            GhostButton("Registrar sin $what", { open = true })
+            val what = if (method == Method.QR) str(R.string.emergency_the_code) else str(R.string.emergency_the_tag)
+            Text(str(R.string.emergency_lost, what), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            GhostButton(str(R.string.emergency_button, what), { open = true })
         } else {
             Text(
-                "Escribe \"$EMERGENCY_PHRASE\" para registrar un lavado a mano.",
+                str(R.string.emergency_type, EMERGENCY_PHRASE),
                 style = MaterialTheme.typography.bodyMedium, color = p.muted,
             )
             OutlinedTextField(
@@ -476,21 +480,22 @@ private fun EmergencySection(method: Method, onChanged: () -> Unit) {
                     focusedTextColor = p.ink, unfocusedTextColor = p.ink, cursorColor = p.accent,
                 ),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 KbButton(
-                    "Registrar",
+                    str(R.string.emergency_record),
                     enabled = phrase.trim() == EMERGENCY_PHRASE,
                     onClick = {
                         result = when (val r = Reminders.recordBrush(context, method = "button")) {
-                            is Reminders.Result.Recorded -> "Registrado a las ${formatTime(r.time)}."
-                            is Reminders.Result.Cooldown -> "Espera: vuelve a contar a partir de ${fromLabel(r.until)}."
+                            is Reminders.Result.Recorded -> str(R.string.recorded_at, formatTime(r.time))
+                            is Reminders.Result.Cooldown -> str(R.string.cooldown_until, fromLabel(r.until))
                         }
                         phrase = ""
                         open = false
                         onChanged()
                     },
                 )
-                GhostButton("Cancelar", { open = false; phrase = "" })
+                GhostButton(str(R.string.common_cancel), { open = false; phrase = "" })
             }
         }
         result?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = p.ink) }

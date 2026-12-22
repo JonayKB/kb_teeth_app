@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.reminders
 
+import com.jonaykb.kbteeth.str
+import com.jonaykb.kbteeth.plural
+
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -88,8 +91,8 @@ object BrushChange {
         val nmc = NotificationManagerCompat.from(context)
         if (!nmc.areNotificationsEnabled()) return
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Cambio de cepillo", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Aviso para cambiar el cepillo cada pocos meses"
+            NotificationChannel(CHANNEL, str(R.string.channel_brush), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = str(R.string.channel_brush_text)
             }
         )
         fun action(action: String, code: Int) = PendingIntent.getBroadcast(
@@ -100,18 +103,17 @@ object BrushChange {
             context, REQUEST, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = "Tu cepillo tiene ${ageDays(store)} días. Con las cerdas gastadas limpia mucho peor: toca uno nuevo " +
-            "(o cambia el cabezal si es eléctrico)."
+        val text = plural(R.plurals.brush_notif_text, ageDays(store))
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Toca cambiar el cepillo")
+            .setContentTitle(str(R.string.home_brush_due))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(0, "Ya lo he cambiado", action(ACTION_CHANGED, 6))
-            .addAction(0, "Mañana", action(ACTION_SNOOZE, 7))
+            .addAction(0, str(R.string.home_brush_changed), action(ACTION_CHANGED, 6))
+            .addAction(0, str(R.string.home_snooze), action(ACTION_SNOOZE, 7))
             .build()
         try {
             nmc.notify(NOTIFICATION_ID, n)

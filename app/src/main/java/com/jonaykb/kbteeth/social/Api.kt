@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.social
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import com.jonaykb.kbteeth.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,11 +37,11 @@ object Api {
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
                 if (code !in 200..299) {
-                    throw ApiError(code, json.optString("error").ifBlank { "Error del servidor ($code)" })
+                    throw ApiError(code, json.optString("error").ifBlank { str(R.string.server_error, code) })
                 }
                 json
             } catch (e: java.io.IOException) {
-                throw ApiError(0, "Sin conexión con el servidor")
+                throw ApiError(0, str(R.string.server_offline))
             } finally {
                 conn.disconnect()
             }

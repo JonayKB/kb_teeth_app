@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
             }
             KbTheme(dark, minute.takeIf { timeTint }) {
                 AppRoot(
-                    version = version.intValue,
+                    version = version.intValue + com.jonaykb.kbteeth.social.Social.changes.intValue,
                     overlay = overlay.value,
                     onDismissOverlay = ::dismissOverlay,
                     onTimerDone = ::finishTimer,
@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
         QrCodes.scan(
             this,
             onResult = { text -> if (text != null) onQrScanned(QrCodes.readToken(text)) },
-            onError = { reject(Overlay.Invalid("Escáner no disponible", it)) },
+            onError = { reject(Overlay.Invalid(str(R.string.scanner_unavailable), it)) },
         )
     }
 
@@ -208,9 +208,9 @@ class MainActivity : ComponentActivity() {
         if (overlay.value != null) return
         val store = Store(this)
         when {
-            token == null -> reject(Overlay.Invalid("Código desconocido", "Este QR no es de KB Teeth."))
+            token == null -> reject(Overlay.Invalid(str(R.string.qr_unknown), str(R.string.qr_unknown_text)))
             store.qrToken == null || token != store.qrToken -> reject(
-                Overlay.Invalid("Código no válido", "Este QR ya no está activo. Genera uno nuevo en Ajustes.")
+                Overlay.Invalid(str(R.string.qr_invalid), str(R.string.qr_invalid_text))
             )
             else -> startBrush()
         }
@@ -238,9 +238,9 @@ class MainActivity : ComponentActivity() {
         if (repeated || overlay.value != null) return
 
         when {
-            token == null -> reject(Overlay.Invalid("Etiqueta desconocida", "Esta etiqueta no es de KB Teeth."))
+            token == null -> reject(Overlay.Invalid(str(R.string.tag_unknown), str(R.string.tag_unknown_text)))
             store.tagToken == null || token != store.tagToken -> reject(
-                Overlay.Invalid("Etiqueta no válida", "Esta etiqueta ya no está activa. Escríbela de nuevo en Ajustes.")
+                Overlay.Invalid(str(R.string.tag_invalid), str(R.string.tag_invalid_text))
             )
             else -> startBrush()
         }
@@ -454,7 +454,7 @@ class MainActivity : ComponentActivity() {
 
     private fun enableWriter() {
         val adapter = NfcAdapter.getDefaultAdapter(this) ?: run {
-            write.value = WriteState(false, "Este móvil no tiene NFC.", false)
+            write.value = WriteState(false, str(R.string.no_nfc), false)
             return
         }
         adapter.enableReaderMode(this, ::onTagToWrite, READER_FLAGS, null)
@@ -468,11 +468,11 @@ class MainActivity : ComponentActivity() {
                 onSuccess = {
                     store.tagWritten = true
                     Feedback.success(this)
-                    WriteState(false, "Etiqueta lista. Pégala en el baño, junto al cepillo.", true)
+                    WriteState(false, str(R.string.tag_written), true)
                 },
                 onFailure = {
                     Feedback.reject(this)
-                    WriteState(false, "No se pudo escribir: ${it.message ?: "error desconocido"}", false)
+                    WriteState(false, str(R.string.tag_write_failed, it.message ?: str(R.string.unknown_error)), false)
                 },
             )
             enableReader()

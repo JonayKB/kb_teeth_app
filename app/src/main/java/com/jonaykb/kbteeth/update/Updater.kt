@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.update
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -83,7 +86,7 @@ object Updater {
                 remember(app, r.takeIf { it.build > installedBuild })
                 if (r.build > installedBuild) UpdateState.Available(r) else UpdateState.UpToDate
             } catch (e: Exception) {
-                if (manual) UpdateState.Failed("No se pudo comprobar: ${e.message ?: "sin conexión"}") else before
+                if (manual) UpdateState.Failed(str(R.string.update_check_failed, e.message ?: str(R.string.offline))) else before
             }
         }
     }
@@ -105,7 +108,7 @@ object Updater {
                 withContext(Dispatchers.IO) { downloadAndCommit(app, release) }
                 UpdateState.Installing(release)
             } catch (e: Exception) {
-                UpdateState.Failed("No se pudo descargar: ${e.message ?: "sin conexión"}", release)
+                UpdateState.Failed(str(R.string.update_download_failed, e.message ?: str(R.string.offline)), release)
             }
         }
     }
@@ -120,7 +123,7 @@ object Updater {
         state = when {
             ok -> UpdateState.UpToDate
             cancelled && r != null -> UpdateState.Available(r)
-            else -> UpdateState.Failed("No se pudo instalar${message?.let { ": $it" } ?: ""}", r)
+            else -> UpdateState.Failed((message?.let { str(R.string.update_install_failed_msg, it) } ?: str(R.string.update_install_failed)), r)
         }
     }
 

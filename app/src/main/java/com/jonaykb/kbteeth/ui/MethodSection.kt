@@ -1,11 +1,15 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.nfc.NfcAdapter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,10 +36,10 @@ import com.jonaykb.kbteeth.data.Method
 import com.jonaykb.kbteeth.data.Store
 import com.jonaykb.kbteeth.qr.QrCodes
 
-val METHOD_TEXTS = mapOf(
-    Method.NFC to "Una pegatina NFC junto al lavabo. Acercas el móvil y listo. Es lo más difícil de engañar desde la cama.",
-    Method.QR to "Imprimes un código y lo pegas en el baño. Lo escaneas con la cámara al lavarte. No necesita NFC.",
-    Method.BUTTON to "Pulsas un botón en la app o en el aviso. Sin comprobar nada: depende de tu palabra.",
+val METHOD_TEXTS get() = mapOf(
+    Method.NFC to str(R.string.method_nfc_text),
+    Method.QR to str(R.string.method_qr_text),
+    Method.BUTTON to str(R.string.method_button_text),
 )
 
 fun methodGlyph(method: Method): ImageVector = when (method) {
@@ -62,11 +66,11 @@ fun MethodChoices(store: Store, onCancelWrite: () -> Unit, onChanged: () -> Unit
         if (!hasNfc && store.method == Method.NFC) select(store, Method.QR, context, onCancelWrite, onChanged)
     }
     Method.entries.forEach { m ->
-        val detail = if (m == Method.NFC && !hasNfc) "Este móvil no tiene NFC. Elige el QR." else METHOD_TEXTS.getValue(m)
+        val detail = if (m == Method.NFC && !hasNfc) str(R.string.method_no_nfc) else METHOD_TEXTS.getValue(m)
         ChoiceCard(
             m.label, detail, store.method == m,
             listOf(methodGlyph(m) to if (m == Method.BUTTON) p.muted else p.accent),
-            badge = if (m == Method.NFC && hasNfc) "Recomendado" else null,
+            badge = if (m == Method.NFC && hasNfc) str(R.string.recommended) else null,
         ) { if (m != Method.NFC || hasNfc) select(store, m, context, onCancelWrite, onChanged) }
     }
 }
@@ -99,8 +103,8 @@ fun MethodSection(
     val context = LocalContext.current
     val p = Kb.colors
     Panel {
-        SectionTitle(methodGlyph(store.method), "Cómo registras")
-        Segmented(listOf("NFC", "QR", "Botón"), store.method.ordinal, {
+        SectionTitle(methodGlyph(store.method), str(R.string.method_title))
+        Segmented(listOf("NFC", "QR", str(R.string.method_short_button)), store.method.ordinal, {
             select(store, Method.entries[it], context, onCancelWrite, onChanged)
         })
         Text(METHOD_TEXTS.getValue(store.method), style = MaterialTheme.typography.bodySmall, color = p.muted)
@@ -120,9 +124,9 @@ private fun QrSection(store: Store, onChanged: () -> Unit) {
             GlyphBadge(Glyphs.Qr, if (store.qrSaved) p.accent else p.bg, size = 44.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow("Código QR del baño", color = sub)
+                Eyebrow(str(R.string.qr_title), color = sub)
                 Text(
-                    if (store.qrSaved) "Guardado" else "Sin imprimir",
+                    if (store.qrSaved) str(R.string.qr_saved) else str(R.string.qr_not_printed),
                     style = MaterialTheme.typography.headlineSmall,
                     color = fg,
                 )
@@ -130,14 +134,15 @@ private fun QrSection(store: Store, onChanged: () -> Unit) {
         }
         QrImage(QrCodes.content(token), Modifier.fillMaxWidth(0.62f).align(Alignment.CenterHorizontally))
         Text(
-            if (store.qrSaved) "Solo vale este código. No guardes fotos en el móvil: si lo escaneas desde la cama, no tiene gracia."
-            else "Guárdalo o imprímelo y pégalo junto al lavabo, donde no lo veas desde la cama.",
+            if (store.qrSaved) str(R.string.qr_saved_text)
+            else str(R.string.qr_unsaved_text),
             style = MaterialTheme.typography.bodyMedium,
             color = sub,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             KbButton(
-                if (store.qrSaved) "Compartir otra vez" else "Guardar o imprimir",
+                if (store.qrSaved) str(R.string.qr_share_again) else str(R.string.qr_save),
                 {
                     runCatching { QrCodes.share(context, token) }
                     store.qrSaved = true
@@ -148,7 +153,7 @@ private fun QrSection(store: Store, onChanged: () -> Unit) {
                 glyph = Glyphs.Download,
             )
             if (store.qrSaved) {
-                GhostButton("Invalidar", {
+                GhostButton(str(R.string.tag_invalidate), {
                     store.qrToken = null
                     store.qrSaved = false
                     onChanged()
@@ -183,13 +188,12 @@ private fun ButtonNote() {
             GlyphBadge(Glyphs.Check, p.accent, size = 44.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow("Solo botón")
-                Text("Nada que preparar", style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                Eyebrow(str(R.string.method_button))
+                Text(str(R.string.button_nothing), style = MaterialTheme.typography.headlineSmall, color = p.ink)
             }
         }
         Text(
-            "Registra con el botón bajo la esfera en la pantalla de Hoy o desde el propio aviso. " +
-                "Si ves que haces trampa, cámbiate a la etiqueta o al QR.",
+            str(R.string.button_text),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
         )

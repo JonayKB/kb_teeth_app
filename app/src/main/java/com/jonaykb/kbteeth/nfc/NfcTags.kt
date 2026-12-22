@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.nfc
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.content.Context
 import android.content.Intent
 import android.nfc.NdefMessage
@@ -49,13 +52,13 @@ object NfcTags {
         if (ndef != null) {
             ndef.use {
                 it.connect()
-                require(it.isWritable) { "La etiqueta está bloqueada (solo lectura)." }
-                require(it.maxSize >= message.byteArrayLength) { "La etiqueta es demasiado pequeña." }
+                require(it.isWritable) { str(R.string.nfc_locked) }
+                require(it.maxSize >= message.byteArrayLength) { str(R.string.nfc_small) }
                 it.writeNdefMessage(message)
             }
             return@runCatching
         }
-        val formatable = NdefFormatable.get(tag) ?: error("Esta etiqueta no es compatible (no es NDEF).")
+        val formatable = NdefFormatable.get(tag) ?: error(str(R.string.nfc_incompatible))
         formatable.use {
             it.connect()
             it.format(message)

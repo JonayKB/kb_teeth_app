@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.data
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,10 +62,10 @@ object Backup {
 
     /** Lee y comprueba un fichero; lanza una excepción con un mensaje legible si no vale. */
     fun parse(text: String): Snapshot {
-        val json = try { JSONObject(text) } catch (_: Exception) { error("El fichero no es una copia de KB Teeth.") }
-        if (json.optString("app") != APP) error("El fichero no es una copia de KB Teeth.")
-        if (json.optInt("format", 0) > FORMAT) error("La copia es de una versión más nueva. Actualiza la app.")
-        val prefs = json.optJSONObject("prefs") ?: error("La copia está vacía.")
+        val json = try { JSONObject(text) } catch (_: Exception) { error(str(R.string.backup_not_ours)) }
+        if (json.optString("app") != APP) error(str(R.string.backup_not_ours))
+        if (json.optInt("format", 0) > FORMAT) error(str(R.string.backup_newer))
+        val prefs = json.optJSONObject("prefs") ?: error(str(R.string.backup_empty_file))
         val values = mutableMapOf<String, Any>()
         prefs.keys().forEach { key ->
             if (isLocal(key)) return@forEach

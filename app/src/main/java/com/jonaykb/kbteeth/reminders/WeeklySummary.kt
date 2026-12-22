@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.reminders
 
+import com.jonaykb.kbteeth.str
+import com.jonaykb.kbteeth.plural
+
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -72,18 +75,18 @@ object WeeklySummary {
         val (complete, done) = week(stats, from)
         val (before, _) = week(stats, from.minusWeeks(1))
         val title = when {
-            complete == 7 -> "Semana perfecta: 7 de 7 días"
-            complete >= 5 -> "Buena semana: $complete de 7 días"
-            else -> "Tu semana: $complete de 7 días completos"
+            complete == 7 -> str(R.string.weekly_perfect)
+            complete >= 5 -> str(R.string.weekly_good, complete)
+            else -> str(R.string.weekly_plain, complete)
         }
         val trend = when {
-            complete > before -> "${complete - before} ${if (complete - before == 1) "día más" else "días más"} que la anterior."
-            complete < before -> "${before - complete} ${if (before - complete == 1) "día menos" else "días menos"} que la anterior."
-            else -> "Igual que la semana anterior."
+            complete > before -> plural(R.plurals.weekly_more, complete - before)
+            complete < before -> plural(R.plurals.weekly_less, before - complete)
+            else -> str(R.string.weekly_same)
         }
         val streak = stats.streak(today())
-        val body = "Te lavaste los dientes $done de ${stats.goal * 7} veces. $trend" +
-            if (streak > 0) " Racha actual: $streak ${if (streak == 1) "día" else "días"}." else ""
+        val body = str(R.string.weekly_body, done, stats.goal * 7, trend) +
+            if (streak > 0) " " + plural(R.plurals.weekly_streak, streak) else ""
         return title to body
     }
 
@@ -93,8 +96,8 @@ object WeeklySummary {
         // Sin ningún lavado registrado no hay nada que resumir.
         if (store.brushes().none { it < millis(from.plusWeeks(1)) }) return
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Resumen semanal", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Cada lunes, cómo fue la semana anterior"
+            NotificationChannel(CHANNEL, str(R.string.weekly), NotificationManager.IMPORTANCE_LOW).apply {
+                description = str(R.string.weekly_channel_text)
             }
         )
         val open = PendingIntent.getActivity(

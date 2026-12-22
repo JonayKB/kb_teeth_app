@@ -43,6 +43,12 @@ escanea la etiqueta NFC del baño.
     - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha (con comodín semanal) y estadísticas. `Feedback.kt`: vibración y sonido.
   - `widget/TodayWidget.kt`: widgets de pantalla de inicio (pequeño, mediano, grande, barra y columna).
 
+- Idiomas: todos los textos están en `res/values*/strings.xml` (nada escrito a mano en Kotlin: usa
+  `str(R.string.x)` y `plural(R.plurals.x, n)` de `KbApp.kt`). `values/` es inglés (el de reserva) y hay
+  `values-es`, `-pt`, `-fr`, `-de` e `-it`; la app sigue el idioma del móvil. Un texto nuevo va en todos los
+  idiomas y en `res/xml/locales_config.xml` + `localeFilters` si se añade uno.
+- Husos horarios: cada lavado guarda su desfase (`offsets` en `Store`), así viajar no cambia de día lo ya hecho.
+
 - `backend/`: API social en Go + SQLite (sin cgo) en una imagen Docker `scratch`. Ver `backend/README.md`.
   La app la usa solo si `gradle.properties` tiene `socialApiUrl` y `googleWebClientId`. Sus cambios no
   generan APK; `.github/workflows/backend.yml` la prueba y publica la imagen en GHCR.

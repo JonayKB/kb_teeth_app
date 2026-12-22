@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +27,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val shortDayFmt = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale("es", "ES"))
+private val shortDayFmt get() = DateTimeFormatter.ofPattern(str(R.string.fmt_full_date), Locale.getDefault())
 
 private fun shortDay(millis: Long) = logicalDate(millis).format(shortDayFmt)
 
@@ -41,8 +44,8 @@ internal fun BackupSection(onChanged: () -> Unit, onThemeChange: (Int) -> Unit) 
         message = runCatching {
             context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(Backup.export(context)) }
         }.fold(
-            { "Copia guardada con ${Store(context).brushes().size} lavados." to true },
-            { "No se pudo guardar: ${it.message}" to false },
+            { str(R.string.backup_saved, Store(context).brushes().size) to true },
+            { str(R.string.backup_save_failed, it.message ?: "") to false },
         )
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -50,20 +53,19 @@ internal fun BackupSection(onChanged: () -> Unit, onThemeChange: (Int) -> Unit) 
         runCatching {
             val text = context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
             Backup.parse(text)
-        }.fold({ pending = it; message = null }, { message = (it.message ?: "No se pudo leer el fichero.") to false })
+        }.fold({ pending = it; message = null }, { message = (it.message ?: str(R.string.backup_read_failed)) to false })
     }
 
     Panel {
-        SectionTitle(Glyphs.Archive, "Copia de seguridad")
+        SectionTitle(Glyphs.Archive, str(R.string.backup_title))
         Text(
-            "Guarda tu historial y tus ajustes en un fichero para no perderlos al cambiar de móvil. " +
-                "Incluye la clave de la etiqueta, así que la del baño seguirá valiendo.",
+            str(R.string.backup_text),
             style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KbButton("Exportar", { exporter.launch("kb-teeth-${LocalDate.now()}.json") }, Modifier.weight(1f))
+            KbButton(str(R.string.backup_export), { exporter.launch("kb-teeth-${LocalDate.now()}.json") }, Modifier.weight(1f))
             GhostButton(
-                "Importar",
+                str(R.string.backup_import),
                 { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                 Modifier.weight(1f),
             )
@@ -75,15 +77,15 @@ internal fun BackupSection(onChanged: () -> Unit, onThemeChange: (Int) -> Unit) 
 
     pending?.let { snap ->
         val b = snap.brushes
-        val range = if (b.isEmpty()) "sin lavados" else
-            "${b.size} lavados, del ${shortDay(b.first())} al ${shortDay(b.last())}"
+        val range = if (b.isEmpty()) str(R.string.backup_empty) else
+            str(R.string.backup_range, b.size, shortDay(b.first()), shortDay(b.last()))
         AlertDialog(
             onDismissRequest = { pending = null },
             containerColor = p.surface,
-            title = { Text("¿Sustituir tus datos?", style = MaterialTheme.typography.headlineSmall, color = p.ink) },
+            title = { Text(str(R.string.backup_replace_title), style = MaterialTheme.typography.headlineSmall, color = p.ink) },
             text = {
                 Text(
-                    "La copia tiene $range. Tu historial y tus ajustes actuales se reemplazarán por los de la copia.",
+                    str(R.string.backup_replace_text, range),
                     style = MaterialTheme.typography.bodyLarge, color = p.muted,
                 )
             },
@@ -95,10 +97,10 @@ internal fun BackupSection(onChanged: () -> Unit, onThemeChange: (Int) -> Unit) 
                     TodayWidget.updateAll(context)
                     onThemeChange(Store(context).themeMode)
                     onChanged()
-                    message = "Datos importados." to true
-                }) { Text("Sustituir", color = p.warn) }
+                    message = str(R.string.backup_imported) to true
+                }) { Text(str(R.string.backup_replace), color = p.warn) }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancelar", color = p.muted) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(str(R.string.common_cancel), color = p.muted) } },
         )
     }
 }

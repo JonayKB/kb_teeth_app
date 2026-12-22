@@ -23,6 +23,12 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${findProperty("googleWebClientId") ?: ""}\"")
     }
 
+    // Idiomas de la app (ver res/xml/locales_config.xml). Así las librerías no meten textos en otros
+    // idiomas y la app no sale medio traducida.
+    androidResources {
+        localeFilters += listOf("en", "es", "pt", "fr", "de", "it")
+    }
+
     signingConfigs {
         // Clave fija en el repo: así cada APK (local o de CI) se puede instalar encima del anterior.
         getByName("debug") {

@@ -1,5 +1,8 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -45,10 +48,10 @@ import kotlin.math.sin
  * que indique la marca (30 o 60 s), escupirlo sin tragar y no comer ni beber en 30 minutos.
  */
 
-private val RINSE_TIPS = listOf(
-    "Llena el tapón" to "Unos 20 ml. No lo diluyas con agua.",
-    "Muévelo entre los dientes" to "Con fuerza, de un lado a otro y hacia delante y atrás.",
-    "No lo tragues" to "Sigue moviéndolo hasta que acabe la cuenta atrás.",
+private val RINSE_TIPS get() = listOf(
+    str(R.string.rinse_tip_fill) to str(R.string.rinse_tip_fill_text),
+    str(R.string.rinse_tip_swish) to str(R.string.rinse_tip_swish_text),
+    str(R.string.rinse_tip_spit) to str(R.string.rinse_tip_spit_text),
 )
 
 /** Cuenta atrás del enjuague: el nivel del líquido baja con el tiempo y se mueve como una ola. */
@@ -82,7 +85,7 @@ fun RinseView(startedAt: Long, seconds: Int, onDone: () -> Unit, onCancel: () ->
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
-        Eyebrow("Enjuague bucal", color = p.accent)
+        Eyebrow(str(R.string.rinse_title), color = p.accent)
         Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension / 2f
@@ -127,7 +130,7 @@ fun RinseView(startedAt: Long, seconds: Int, onDone: () -> Unit, onCancel: () ->
             }
         }
         Spacer(Modifier.height(8.dp))
-        GhostButton("Cancelar", onCancel)
+        GhostButton(str(R.string.common_cancel), onCancel)
     }
 }
 
@@ -146,12 +149,12 @@ fun RinseDoneView(onDismiss: () -> Unit) {
     ) {
         GlyphBadge(Glyphs.Check, p.accent, size = 120.dp)
         Spacer(Modifier.height(6.dp))
-        Text("Enjuague hecho", style = MaterialTheme.typography.headlineLarge, color = p.ink, textAlign = TextAlign.Center)
+        Text(str(R.string.rinse_done), style = MaterialTheme.typography.headlineLarge, color = p.ink, textAlign = TextAlign.Center)
         Text(
-            "Escúpelo y no te enjuagues con agua. Durante 30 minutos, nada de comer ni beber.",
+            str(R.string.rinse_done_text),
             style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
-        Text("Toca para cerrar", style = MaterialTheme.typography.bodySmall, color = p.muted)
+        Text(str(R.string.ms_tap_close), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
 }

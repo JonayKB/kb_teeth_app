@@ -1,5 +1,7 @@
 package com.jonaykb.kbteeth.widget
 
+import com.jonaykb.kbteeth.str
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -111,16 +113,16 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
     }
     val missing = active.filter { done[it] == null }
     val status = when {
-        todays.size >= goal || missing.isEmpty() -> "Día completo"
-        missing.size == 1 -> "Falta " + if (missing[0] == Kind.MIDDAY) "el mediodía" else "la ${missing[0].label.lowercase()}"
-        missing.size == 2 && goal == 2 -> "Faltan los dos"
-        else -> "Faltan ${missing.size}"
+        todays.size >= goal || missing.isEmpty() -> str(R.string.score_day)
+        missing.size == 1 -> when (missing[0]) { Kind.MORNING -> str(R.string.widget_missing_morning); Kind.MIDDAY -> str(R.string.widget_missing_midday); Kind.NIGHT -> str(R.string.widget_missing_night) }
+        missing.size == 2 && goal == 2 -> str(R.string.widget_missing_both)
+        else -> str(R.string.widget_missing_n, missing.size)
     }
 
     // Avisos que pasan por delante del próximo recordatorio: cepillo gastado y versión nueva.
     val notice: Pair<String, Int>? = when {
-        BrushChange.isDue(store) -> "Toca cambiar el cepillo" to p.noon.toArgb()
-        Updater.pending(store) -> "Versión nueva: ${store.updateName}" to p.accent.toArgb()
+        BrushChange.isDue(store) -> str(R.string.home_brush_due) to p.noon.toArgb()
+        Updater.pending(store) -> str(R.string.widget_new_version, store.updateName) to p.accent.toArgb()
         else -> null
     }
 
@@ -151,12 +153,12 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
             }
             if (notice != null) {
                 val brush = BrushChange.isDue(store)
-                setTextViewText(R.id.widget_alert_label, if (brush) "CEPILLO" else "VERSIÓN")
-                setTextViewText(R.id.widget_alert, if (brush) "Cambiar" else "Nueva")
+                setTextViewText(R.id.widget_alert_label, if (brush) str(R.string.widget_brush) else str(R.string.widget_version))
+                setTextViewText(R.id.widget_alert, if (brush) str(R.string.widget_change) else str(R.string.widget_new))
                 setTextColor(R.id.widget_alert, notice.second)
                 setTextColor(R.id.widget_alert_label, p.muted.toArgb())
             } else {
-                setTextViewText(R.id.widget_alert_label, "AVISO")
+                setTextViewText(R.id.widget_alert_label, str(R.string.widget_notice))
                 slot(R.id.widget_alert, R.id.widget_alert_label, next?.let { formatTime(it) }, p.ink.toArgb())
             }
             setTextViewText(R.id.widget_streak, "$streak")
@@ -165,7 +167,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         } else {
             setTextViewText(R.id.widget_status, status)
             setTextColor(R.id.widget_status, p.ink.toArgb())
-            setTextViewText(R.id.widget_next, notice?.first ?: next?.let { "Aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
+            setTextViewText(R.id.widget_next, notice?.first ?: next?.let { str(R.string.widget_next_short, shortWhen(it)) } ?: str(R.string.widget_none))
             setTextColor(R.id.widget_next, notice?.second ?: p.accent.toArgb())
         }
         if (size == WidgetSize.BAR) {
@@ -175,7 +177,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         }
 
         if (size == WidgetSize.MEDIUM || size == WidgetSize.LARGE) {
-            setTextViewText(R.id.widget_eyebrow, "LAVADOS DE HOY")
+            setTextViewText(R.id.widget_eyebrow, str(R.string.widget_today))
             setTextColor(R.id.widget_eyebrow, p.muted.toArgb())
             setTextViewText(
                 R.id.widget_slots,
@@ -185,7 +187,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
                 },
             )
             setTextColor(R.id.widget_slots, p.muted.toArgb())
-            setTextViewText(R.id.widget_next, notice?.first ?: next?.let { "Próximo aviso ${shortWhen(it)}" } ?: "Sin avisos pendientes")
+            setTextViewText(R.id.widget_next, notice?.first ?: next?.let { str(R.string.widget_next, shortWhen(it)) } ?: str(R.string.widget_none))
             setTextViewText(R.id.widget_streak, "$streak")
             setTextColor(R.id.widget_streak, p.bg.toArgb())
             setTextColor(R.id.widget_streak_label, p.bg.toArgb())
@@ -196,7 +198,7 @@ fun views(context: Context, size: WidgetSize): RemoteViews {
         }
         if (size == WidgetSize.LARGE) {
             setImageViewBitmap(R.id.widget_week, week(context, p, stats))
-            setTextViewText(R.id.widget_week_label, "ÚLTIMOS 7 DÍAS · ${stats.completeLast(7)}/7 COMPLETOS")
+            setTextViewText(R.id.widget_week_label, str(R.string.widget_week, stats.completeLast(7)))
             setTextColor(R.id.widget_week_label, p.muted.toArgb())
         }
 
@@ -264,7 +266,7 @@ private fun week(context: Context, p: Palette, stats: Stats): Bitmap {
     val pad = 2 * density
     val cell = (w - pad * 2 - gap * 6) / 7f
     val box = minOf(cell, h - 18 * density)
-    val letters = listOf("L", "M", "X", "J", "V", "S", "D")
+    val letters = str(R.string.weekday_initials).split(',')
     val today = today()
     val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 10 * density

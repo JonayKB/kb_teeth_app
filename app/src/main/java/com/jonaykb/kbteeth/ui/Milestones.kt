@@ -1,5 +1,9 @@
 package com.jonaykb.kbteeth.ui
 
+import com.jonaykb.kbteeth.R
+import com.jonaykb.kbteeth.str
+import com.jonaykb.kbteeth.plural
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -48,19 +52,19 @@ object Milestones {
     val steps = listOf(3, 7, 14, 30, 60, 100, 200, 365)
 
     fun title(days: Int) = when (days) {
-        365 -> "Un año entero"
-        else -> "$days días seguidos"
+        365 -> str(R.string.ms_year)
+        else -> plural(R.plurals.home_streak, days)
     }
 
     fun text(days: Int) = when (days) {
-        3 -> "Tres días sin fallar. Así empieza un hábito."
-        7 -> "Una semana completa. Tus encías ya lo notan."
-        14 -> "Dos semanas. Esto ya es rutina."
-        30 -> "Un mes entero sin saltarte ninguno."
-        60 -> "Dos meses. Pocos llegan hasta aquí."
-        100 -> "Cien días. Eres constancia pura."
-        200 -> "Doscientos días seguidos. Impresionante."
-        else -> "Un año lavándote los dientes sin fallar un solo día."
+        3 -> str(R.string.ms_3)
+        7 -> str(R.string.ms_7)
+        14 -> str(R.string.ms_14)
+        30 -> str(R.string.ms_30)
+        60 -> str(R.string.ms_60)
+        100 -> str(R.string.ms_100)
+        200 -> str(R.string.ms_200)
+        else -> str(R.string.ms_365)
     }
 
     /** Hito nuevo que se alcanza con esta racha (y lo marca como celebrado), o null. */
@@ -127,14 +131,14 @@ internal fun MilestoneView(days: Int, onDismiss: () -> Unit) {
                 Text("$days", style = MaterialTheme.typography.displayLarge, color = p.onAccent)
             }
             Spacer(Modifier.height(8.dp))
-            Eyebrow("Logro desbloqueado", color = p.accent)
+            Eyebrow(str(R.string.ms_unlocked), color = p.accent)
             Text(Milestones.title(days), style = MaterialTheme.typography.headlineLarge, color = p.ink, textAlign = TextAlign.Center)
             Text(Milestones.text(days), style = MaterialTheme.typography.titleMedium, color = p.muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Milestones.next(days)?.let {
-                Text("Siguiente: ${Milestones.title(it).lowercase()}", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                Text(str(R.string.ms_next, Milestones.title(it).lowercase()), style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }
-            Text("Toca para cerrar", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Text(str(R.string.ms_tap_close), style = MaterialTheme.typography.bodySmall, color = p.muted)
         }
     }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(9_000); onDismiss() }
@@ -171,7 +175,7 @@ private fun Medal(fill: Color, halo: Color, rotation: Float, modifier: Modifier)
 internal fun MilestonesPanel(streak: Int, best: Int) {
     val p = Kb.colors
     Panel {
-        Eyebrow("Logros")
+        Eyebrow(str(R.string.ms_title))
         Milestones.steps.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { m ->
@@ -184,15 +188,15 @@ internal fun MilestonesPanel(streak: Int, best: Int) {
                         ) {
                             Text("$m", style = MaterialTheme.typography.titleLarge, color = if (got) p.onAccent else p.muted)
                         }
-                        Text("días", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
+                        Text(str(R.string.history_days), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
         }
         val next = Milestones.next(streak)
         Text(
-            if (next == null) "Los tienes todos. Sigue así."
-            else "Siguiente: $next días seguidos. Te ${if (next - streak == 1) "falta 1 día" else "faltan ${next - streak} días"}.",
+            if (next == null) str(R.string.ms_all)
+            else plural(R.plurals.ms_next_left, next - streak, next, next - streak),
             style = MaterialTheme.typography.bodyMedium, color = p.ink,
         )
     }
