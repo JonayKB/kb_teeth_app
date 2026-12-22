@@ -47,6 +47,16 @@
       var k = norm(m.getAttribute("content") || ""); if (dict[k]) m.setAttribute("content", dict[k]);
     });
     var t = norm(document.title); if (dict[t]) document.title = dict[t];
+    // Capturas de la app: las que hay por idioma están en img/<idioma>/ (los widgets aún no). Si alguna
+    // falla, se queda la española.
+    var SHOTS = ["home_dark", "home_light", "history_dark", "friends_dark", "challenges_light", "setup_mode",
+      "timer_dark", "timer_light", "success_light"];
+    document.querySelectorAll('img[src^="img/"]').forEach(function (img) {
+      var es = img.getAttribute("src");
+      if (SHOTS.indexOf(es.slice(4, -5)) < 0) return;
+      img.addEventListener("error", function () { if (img.getAttribute("src") !== es) img.setAttribute("src", es); }, { once: true });
+      img.setAttribute("src", es.replace(/^img\//, "img/" + lang + "/"));
+    });
   }
 
   function show() { document.documentElement.classList.remove("i18n-wait"); }
