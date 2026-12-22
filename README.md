@@ -3,18 +3,18 @@
 App Android para acordarte de lavarte los dientes **2 veces al día**, aunque cada día te levantes a una hora distinta.
 
 <p>
-  <img src="docs/screenshots/home_light.png" width="200" />
-  <img src="docs/screenshots/home_dark.png" width="200" />
-  <img src="docs/screenshots/history_light.png" width="200" />
+  <img src="docs/screenshots/home_light.webp" width="200" />
+  <img src="docs/screenshots/home_dark.webp" width="200" />
+  <img src="docs/screenshots/history_light.webp" width="200" />
 </p>
 <p>
-  <img src="docs/screenshots/timer_dark.png" width="200" />
-  <img src="docs/screenshots/success_light.png" width="200" />
-  <img src="docs/screenshots/settings_dark.png" width="200" />
+  <img src="docs/screenshots/timer_dark.webp" width="200" />
+  <img src="docs/screenshots/success_light.webp" width="200" />
+  <img src="docs/screenshots/settings_dark.webp" width="200" />
 </p>
 <p>
-  <img src="docs/screenshots/friends_dark.png" width="200" />
-  <img src="docs/screenshots/friends_empty_light.png" width="200" />
+  <img src="docs/screenshots/friends_dark.webp" width="200" />
+  <img src="docs/screenshots/friends_empty_light.webp" width="200" />
 </p>
 
 Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`](presentacion/)).
