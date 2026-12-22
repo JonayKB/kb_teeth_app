@@ -56,6 +56,9 @@ escanea la etiqueta NFC del baño.
   mismas tipografías y gráficos que la app). Si cambia algo visible de la app, actualiza sus capturas.
   Se publica sola en GitHub Pages (`.github/workflows/pages.yml`) en https://teeth.jonaykb.com cuando
   cambia algo de `presentacion/`; esos cambios no generan una versión nueva del APK.
+  Está en español en el HTML y se traduce sola con `i18n.js` según el idioma del navegador (o el del
+  selector): `presentacion/i18n/<idioma>.json` lleva cada texto en español como clave y su traducción. Si
+  cambias o añades un texto en el HTML, añádelo también a esos JSON con el texto nuevo como clave.
   `presentacion/amigo/` es la página a la que lleva el enlace de invitación de un amigo
   (`https://teeth.jonaykb.com/amigo/?c=CÓDIGO`); si la app está instalada, Android lo abre en ella gracias a
   `presentacion/.well-known/assetlinks.json`, que lleva la huella SHA-256 de `keystore/debug.keystore`.

@@ -24,10 +24,28 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
 
+  <!-- Idioma: el elegido en el selector o el del navegador. Mientras llega la traducción, la página
+       no se enseña, para que no se vea un momento en español. -->
+  <script>
+    (function () {
+      var ok = ["es", "en", "pt", "fr", "de", "it"], l = null;
+      try { l = localStorage.getItem("lang"); } catch (e) {}
+      if (ok.indexOf(l) < 0) {
+        l = "en";
+        var ls = navigator.languages || [navigator.language || ""];
+        for (var i = 0; i < ls.length; i++) { var c = String(ls[i]).slice(0, 2).toLowerCase(); if (ok.indexOf(c) >= 0) { l = c; break; } }
+      }
+      window.kbLang = l;
+      if (l !== "es") {
+        document.documentElement.className += " i18n-wait";
+        setTimeout(function () { document.documentElement.classList.remove("i18n-wait"); }, 2500);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="../styles.css">
   <style>
     .invite { max-width: 560px; margin: 0 auto; padding: 48px 24px 64px; display: flex; flex-direction: column; gap: 22px; }
-    .invite .brand { align-self: flex-start; }
+    .invite-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .invite h1 { font-size: clamp(38px, 9vw, 56px); line-height: 1; margin-top: 6px; }
     .invite-code {
       background: var(--surface); border-radius: var(--r); padding: 22px 26px;
@@ -51,10 +69,13 @@
 </svg>
 
 <main class="invite">
-  <a class="brand" href="../">
-    <img class="brand-logo" src="../logo.svg" alt="" width="34" height="34">
-    KB Teeth
-  </a>
+  <div class="invite-top">
+    <a class="brand" href="../">
+      <img class="brand-logo" src="../logo.svg" alt="" width="34" height="34">
+      KB Teeth
+    </a>
+    <select class="lang" id="lang" aria-label="Idioma"></select>
+  </div>
 
   <div>
     <p class="eyebrow">Invitación</p>
@@ -96,7 +117,7 @@
     document.getElementById("code").textContent = code.slice(0, 4) + " " + code.slice(4);
     document.getElementById("code-box").hidden = false;
     document.getElementById("copy").addEventListener("click", async (e) => {
-      try { await navigator.clipboard.writeText(code); e.target.textContent = "Copiado"; } catch (_) {}
+      try { await navigator.clipboard.writeText(code); e.target.textContent = (window.kbT || String)("Copiado"); } catch (_) {}
     });
     if (/android/i.test(navigator.userAgent)) {
       const apk = "https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk";
@@ -108,5 +129,6 @@
     }
   }
 </script>
+<script src="../i18n.js" data-root="../"></script>
 </body>
 </html>

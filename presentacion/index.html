@@ -53,6 +53,24 @@
   }
   </script>
 
+  <!-- Idioma: el elegido en el selector o el del navegador. Mientras llega la traducción, la página
+       no se enseña, para que no se vea un momento en español. -->
+  <script>
+    (function () {
+      var ok = ["es", "en", "pt", "fr", "de", "it"], l = null;
+      try { l = localStorage.getItem("lang"); } catch (e) {}
+      if (ok.indexOf(l) < 0) {
+        l = "en";
+        var ls = navigator.languages || [navigator.language || ""];
+        for (var i = 0; i < ls.length; i++) { var c = String(ls[i]).slice(0, 2).toLowerCase(); if (ok.indexOf(c) >= 0) { l = c; break; } }
+      }
+      window.kbLang = l;
+      if (l !== "es") {
+        document.documentElement.className += " i18n-wait";
+        setTimeout(function () { document.documentElement.classList.remove("i18n-wait"); }, 2500);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -78,6 +96,8 @@
     <symbol id="g-cross" viewBox="0 0 24 24"><path d="M6.5,6.5l11,11 M17.5,6.5l-11,11"/></symbol>
     <symbol id="g-arrow" viewBox="0 0 24 24"><path d="M5,12h13 M13,7l5,5l-5,5"/></symbol>
     <symbol id="g-download" viewBox="0 0 24 24"><path d="M12,4v11 M7,10.5l5,5l5,-5 M5,19.5h14"/></symbol>
+    <symbol id="g-globe" viewBox="0 0 24 24"><path d="M21,12 A9,9 0 1,1 3,12 A9,9 0 1,1 21,12 Z"/><path d="M3.5,9h17 M3.5,15h17 M12,3c-2.6,2.6 -3.6,5.6 -3.6,9s1,6.4 3.6,9 M12,3c2.6,2.6 3.6,5.6 3.6,9s-1,6.4 -3.6,9"/></symbol>
+    <symbol id="g-cloud" viewBox="0 0 24 24"><path d="M7,18.5h10.5a4,4 0 0,0 0.4,-8a5.5,5.5 0 0,0 -10.6,-1a4.5,4.5 0 0,0 -0.3,9z M12,15.5v-5 M9.8,12.6l2.2,-2.2l2.2,2.2"/></symbol>
     <symbol id="g-lock" viewBox="0 0 24 24"><path d="M6,10.5h12v9.5h-12z M8.5,10.5V8a3.5,3.5 0 0,1 7,0v2.5"/></symbol>
   </defs>
 </svg>
@@ -94,6 +114,7 @@
     <a href="#amigos">Amigos</a>
     <a href="#widgets">Widgets</a>
   </nav>
+  <select class="lang" id="lang" aria-label="Idioma"></select>
   <a class="btn btn-ink btn-sm" href="https://github.com/JonayKB/kb_teeth_app/releases/latest/download/kb-teeth.apk">
     <svg class="g"><use href="#g-download"/></svg> Descargar
   </a>
@@ -117,7 +138,7 @@
         <a class="btn btn-ghost" href="#como">Ver cómo funciona <svg class="g"><use href="#g-arrow"/></svg></a>
       </div>
       <ul class="facts">
-        <li>Gratis</li><li>Sin registros</li><li>Funciona sin internet</li><li>Android 8 o superior</li>
+        <li>Gratis</li><li>Sin registros</li><li>Funciona sin internet</li><li>En 6 idiomas</li><li>Android 8 o superior</li>
       </ul>
     </div>
     <div class="hero-art" aria-hidden="true">
@@ -317,6 +338,8 @@
         <li><svg class="g"><use href="#g-flame"/></svg> Racha de días completos y tu mejor racha.</li>
         <li><svg class="g"><use href="#g-calendar"/></svg> Calendario de cinco semanas, coloreado por lavados.</li>
         <li><svg class="g"><use href="#g-check"/></svg> Comodín semanal: un día fallado cada 7 no rompe la racha. No suma, pero tampoco la corta.</li>
+        <li><svg class="g"><use href="#g-moon"/></svg> ¿Te lavas pasadas las 12? Hasta las 4:00 cuenta para el día anterior, y la racha sigue.</li>
+        <li><svg class="g"><use href="#g-globe"/></svg> Si viajas, cada lavado se queda en el día de donde lo hiciste.</li>
         <li><svg class="g"><use href="#g-dial"/></svg> Tus horas habituales de mañana y de noche.</li>
       </ul>
     </div>
@@ -332,10 +355,11 @@
         se abre con tu código puesto; si no, le lleva a instalarla.
       </p>
       <ul class="ticks">
-        <li><svg class="g"><use href="#g-flame"/></svg> Ranking semanal y ligas cada mes, de Bronce a Diamante.</li>
+        <li><svg class="g"><use href="#g-flame"/></svg> Ranking semanal y ligas cada mes, de Bronce a Diamante. Toca una liga y te explica cómo subir.</li>
         <li><svg class="g"><use href="#g-tag"/></svg> Cada lavado suma igual, con la etiqueta, el QR o el botón; terminar el temporizador da extra.</li>
         <li><svg class="g"><use href="#g-calendar"/></svg> Retos de 7 días uno contra uno y rachas de grupo con tu familia o tu piso.</li>
         <li><svg class="g"><use href="#g-bell"/></svg> Recuérdale a un amigo que se lave, una vez al día.</li>
+        <li><svg class="g"><use href="#g-cloud"/></svg> Tu cuenta es también tu copia: entra en otro móvil y recuperas el historial, la racha y los ajustes.</li>
         <li><svg class="g"><use href="#g-lock"/></svg> Opcional: tus amigos solo ven tus puntos y tu racha.</li>
       </ul>
     </div>
@@ -368,7 +392,7 @@
       <h2>Pensada hasta el último detalle.</h2>
     </header>
     <div class="grid">
-      <article class="card card-tall">
+      <article class="card card-tall card-tall-3">
         <figure class="phone light small"><img src="img/setup_mode.webp" alt="Asistente inicial: elegir cuándo te aviso"><span class="sb">17:13</span></figure>
         <div>
           <h3>Lista en dos minutos</h3>
@@ -394,10 +418,20 @@
         <h3>Claro y oscuro</h3>
         <p>Paleta propia, tipografía propia y gráficos dibujados a mano. Sigue el tema del sistema o el que elijas.</p>
       </article>
+      <article class="card">
+        <span class="badge b-accent"><svg class="g"><use href="#g-globe"/></svg></span>
+        <h3>En tu idioma</h3>
+        <p>Español, inglés, portugués, francés, alemán e italiano. Sale en el idioma de tu móvil.</p>
+      </article>
+      <article class="card">
+        <span class="badge b-night"><svg class="g"><use href="#g-cloud"/></svg></span>
+        <h3>Cambia de móvil sin perder nada</h3>
+        <p>Entra con tu cuenta de Google y tu historial se guarda solo. O expórtalo a un archivo, con la clave de la etiqueta incluida.</p>
+      </article>
       <article class="card card-dark">
         <span class="badge b-accent"><svg class="g"><use href="#g-lock"/></svg></span>
-        <h3>Tus datos no salen del móvil</h3>
-        <p>La app no pide permiso de internet: no tiene cuentas, ni anuncios, ni servidores. Todo se guarda en tu teléfono.</p>
+        <h3>Tus datos son tuyos</h3>
+        <p>Sin anuncios ni rastreadores. Sin cuenta, todo se queda en tu teléfono; con ella, solo se suben tus lavados y tus ajustes.</p>
       </article>
     </div>
   </section>
@@ -418,6 +452,7 @@
         <div><dt>Sistema</dt><dd>Android 8.0 o superior</dd></div>
         <div><dt>Hardware</dt><dd>NFC recomendado (casi todos los Android lo tienen)</dd></div>
         <div><dt>Etiqueta</dt><dd>Pegatina NFC NTAG213 o NTAG215, o un QR impreso</dd></div>
+        <div><dt>Idiomas</dt><dd>Español, inglés, portugués, francés, alemán e italiano</dd></div>
         <div><dt>Precio</dt><dd>Gratis, sin anuncios</dd></div>
         <div><dt>Conexión</dt><dd>Solo para competir con amigos; lo demás funciona sin internet</dd></div>
       </dl>
@@ -452,5 +487,6 @@
     els.forEach(function (el) { el.classList.add('rv'); io.observe(el); });
   })();
 </script>
+<script src="i18n.js"></script>
 </body>
 </html>
