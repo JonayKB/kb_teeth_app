@@ -606,4 +606,16 @@
     <string name="widget_midday">ALMOÇO</string>
     <string name="widget_night">NOITE</string>
     <string name="widget_streak">SEQUÊNCIA</string>
+    <string name="api_error_bad_backup">A cópia não é válida</string>
+    <string name="api_error_no_user">Não há ninguém com esse código</string>
+    <string name="api_error_own_code">Esse é o teu próprio código</string>
+    <string name="api_error_group_name">Dá um nome ao grupo</string>
+    <string name="api_error_no_group">Não há nenhum grupo com esse código</string>
+    <string name="api_error_group_full">O grupo está cheio</string>
+    <string name="api_error_challenge_not_friend">Só podes desafiar os teus amigos</string>
+    <string name="api_error_challenge_exists">Já têm um desafio a decorrer</string>
+    <string name="api_error_challenge_not_pending">Esse desafio já não está pendente</string>
+    <string name="api_error_nudge_not_friend">Só podes avisar os teus amigos</string>
+    <string name="api_error_nudge_done">Já completou o dia</string>
+    <string name="api_error_nudge_already">Já o avisaste hoje</string>
 </resources>

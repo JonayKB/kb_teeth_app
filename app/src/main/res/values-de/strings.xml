@@ -606,4 +606,16 @@
     <string name="widget_midday">MITTAGS</string>
     <string name="widget_night">ABENDS</string>
     <string name="widget_streak">SERIE</string>
+    <string name="api_error_bad_backup">Die Sicherung ist ungültig</string>
+    <string name="api_error_no_user">Niemand hat diesen Code</string>
+    <string name="api_error_own_code">Das ist dein eigener Code</string>
+    <string name="api_error_group_name">Gib der Gruppe einen Namen</string>
+    <string name="api_error_no_group">Keine Gruppe hat diesen Code</string>
+    <string name="api_error_group_full">Die Gruppe ist voll</string>
+    <string name="api_error_challenge_not_friend">Du kannst nur Freunde herausfordern</string>
+    <string name="api_error_challenge_exists">Ihr habt schon ein laufendes Duell</string>
+    <string name="api_error_challenge_not_pending">Dieses Duell ist nicht mehr offen</string>
+    <string name="api_error_nudge_not_friend">Du kannst nur Freunde erinnern</string>
+    <string name="api_error_nudge_done">Hat den Tag schon geschafft</string>
+    <string name="api_error_nudge_already">Du hast heute schon erinnert</string>
 </resources>

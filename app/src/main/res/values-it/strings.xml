@@ -606,4 +606,16 @@
     <string name="widget_midday">PRANZO</string>
     <string name="widget_night">SERA</string>
     <string name="widget_streak">SERIE</string>
+    <string name="api_error_bad_backup">Il backup non è valido</string>
+    <string name="api_error_no_user">Nessuno ha quel codice</string>
+    <string name="api_error_own_code">Questo è il tuo codice</string>
+    <string name="api_error_group_name">Dai un nome al gruppo</string>
+    <string name="api_error_no_group">Nessun gruppo ha quel codice</string>
+    <string name="api_error_group_full">Il gruppo è pieno</string>
+    <string name="api_error_challenge_not_friend">Puoi sfidare solo i tuoi amici</string>
+    <string name="api_error_challenge_exists">Avete già una sfida in corso</string>
+    <string name="api_error_challenge_not_pending">Quella sfida non è più in sospeso</string>
+    <string name="api_error_nudge_not_friend">Puoi avvisare solo i tuoi amici</string>
+    <string name="api_error_nudge_done">Ha già completato la giornata</string>
+    <string name="api_error_nudge_already">L\'hai già avvisato oggi</string>
 </resources>

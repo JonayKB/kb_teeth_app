@@ -624,4 +624,16 @@
     <string name="widget_midday">MEDIODÍA</string>
     <string name="widget_night">NOCHE</string>
     <string name="widget_streak">RACHA</string>
+    <string name="api_error_bad_backup">La copia no es válida</string>
+    <string name="api_error_no_user">No hay nadie con ese código</string>
+    <string name="api_error_own_code">Ese es tu propio código</string>
+    <string name="api_error_group_name">Ponle un nombre al grupo</string>
+    <string name="api_error_no_group">No hay ningún grupo con ese código</string>
+    <string name="api_error_group_full">El grupo está lleno</string>
+    <string name="api_error_challenge_not_friend">Solo puedes retar a tus amigos</string>
+    <string name="api_error_challenge_exists">Ya tenéis un reto en marcha</string>
+    <string name="api_error_challenge_not_pending">Ese reto ya no está pendiente</string>
+    <string name="api_error_nudge_not_friend">Solo puedes avisar a tus amigos</string>
+    <string name="api_error_nudge_done">Ya ha completado el día</string>
+    <string name="api_error_nudge_already">Ya le has avisado hoy</string>
 </resources>

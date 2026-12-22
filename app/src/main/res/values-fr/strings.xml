@@ -606,4 +606,16 @@
     <string name="widget_midday">MIDI</string>
     <string name="widget_night">SOIR</string>
     <string name="widget_streak">SÉRIE</string>
+    <string name="api_error_bad_backup">La sauvegarde n\'est pas valide</string>
+    <string name="api_error_no_user">Personne n\'a ce code</string>
+    <string name="api_error_own_code">C\'est ton propre code</string>
+    <string name="api_error_group_name">Donne un nom au groupe</string>
+    <string name="api_error_no_group">Aucun groupe n\'a ce code</string>
+    <string name="api_error_group_full">Le groupe est complet</string>
+    <string name="api_error_challenge_not_friend">Tu ne peux défier que tes amis</string>
+    <string name="api_error_challenge_exists">Vous avez déjà un défi en cours</string>
+    <string name="api_error_challenge_not_pending">Ce défi n\'est plus en attente</string>
+    <string name="api_error_nudge_not_friend">Tu ne peux prévenir que tes amis</string>
+    <string name="api_error_nudge_done">Il a déjà terminé sa journée</string>
+    <string name="api_error_nudge_already">Tu l\'as déjà prévenu aujourd\'hui</string>
 </resources>

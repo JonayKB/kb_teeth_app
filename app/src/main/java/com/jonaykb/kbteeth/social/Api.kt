@@ -37,7 +37,7 @@ object Api {
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
                 if (code !in 200..299) {
-                    throw ApiError(code, json.optString("error").ifBlank { str(R.string.server_error, code) })
+                    throw ApiError(code, errorText(json.optString("code"), code) ?: json.optString("error").ifBlank { str(R.string.server_error, code) })
                 }
                 json
             } catch (e: java.io.IOException) {
@@ -46,6 +46,27 @@ object Api {
                 conn.disconnect()
             }
         }
+
+    // El servidor manda un código fijo por error (backend/errors.go) y aquí se elige el texto en el idioma
+    // del móvil. Sin código (servidor antiguo) se usa su texto en español.
+    private fun errorText(code: String, status: Int): String? = when (code) {
+        "" -> null
+        "google_failed" -> str(R.string.google_failed)
+        "bad_session" -> str(R.string.no_session)
+        "bad_backup" -> str(R.string.api_error_bad_backup)
+        "no_user" -> str(R.string.api_error_no_user)
+        "own_code" -> str(R.string.api_error_own_code)
+        "group_name" -> str(R.string.api_error_group_name)
+        "no_group" -> str(R.string.api_error_no_group)
+        "group_full" -> str(R.string.api_error_group_full)
+        "challenge_not_friend" -> str(R.string.api_error_challenge_not_friend)
+        "challenge_exists" -> str(R.string.api_error_challenge_exists)
+        "challenge_not_pending" -> str(R.string.api_error_challenge_not_pending)
+        "nudge_not_friend" -> str(R.string.api_error_nudge_not_friend)
+        "nudge_done" -> str(R.string.api_error_nudge_done)
+        "nudge_already" -> str(R.string.api_error_nudge_already)
+        else -> str(R.string.server_error, status)
+    }
 
     fun obj(vararg pairs: Pair<String, Any?>) = JSONObject().apply { pairs.forEach { (k, v) -> put(k, v) } }
 

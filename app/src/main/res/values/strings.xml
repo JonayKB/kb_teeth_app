@@ -607,4 +607,16 @@
     <string name="widget_midday">MIDDAY</string>
     <string name="widget_night">NIGHT</string>
     <string name="widget_streak">STREAK</string>
+    <string name="api_error_bad_backup">The backup isn\'t valid</string>
+    <string name="api_error_no_user">There\'s nobody with that code</string>
+    <string name="api_error_own_code">That\'s your own code</string>
+    <string name="api_error_group_name">Give the group a name</string>
+    <string name="api_error_no_group">There\'s no group with that code</string>
+    <string name="api_error_group_full">The group is full</string>
+    <string name="api_error_challenge_not_friend">You can only challenge your friends</string>
+    <string name="api_error_challenge_exists">You already have a challenge going</string>
+    <string name="api_error_challenge_not_pending">That challenge is no longer pending</string>
+    <string name="api_error_nudge_not_friend">You can only remind your friends</string>
+    <string name="api_error_nudge_done">They\'ve already completed the day</string>
+    <string name="api_error_nudge_already">You\'ve already reminded them today</string>
 </resources>
