@@ -71,7 +71,7 @@ func (s *server) routes() http.Handler {
 		return func(w http.ResponseWriter, r *http.Request) {
 			u, err := s.userFromRequest(r)
 			if err != nil {
-				fail(w, http.StatusUnauthorized, "sesión no válida")
+				fail(w, http.StatusUnauthorized, "bad_session")
 				return
 			}
 			h(w, r, u)
@@ -121,10 +121,16 @@ func reply(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func fail(w http.ResponseWriter, code int, msg string) {
+// fail responde con un error. "code" es fijo y la app enseña con él su propio texto, en el idioma del
+// móvil; "error" es el texto en español, para las versiones de la app anteriores a los códigos.
+func fail(w http.ResponseWriter, status int, code string) {
+	msg, ok := errorText[code]
+	if !ok {
+		msg = errorText["internal"]
+	}
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg, "code": code})
 }
 
 func decode(r *http.Request, v any) error {

@@ -126,8 +126,13 @@ func TestAPI(t *testing.T) {
 	if code := ana.do("POST", "/v1/friends", map[string]string{"code": luisU.Code}, nil); code != 200 {
 		t.Fatalf("añadir amigo %d", code)
 	}
-	if code := ana.do("POST", "/v1/friends", map[string]string{"code": anaU.Code}, nil); code != 400 {
+	var bad struct{ Code, Error string }
+	if code := ana.do("POST", "/v1/friends", map[string]string{"code": anaU.Code}, &bad); code != 400 {
 		t.Fatalf("no puedes ser tu propio amigo: %d", code)
+	}
+	// La app traduce el error por su código; el texto en español sigue para las versiones antiguas.
+	if bad.Code != "own_code" || bad.Error != "Ese es tu propio código" {
+		t.Fatalf("error sin código: %+v", bad)
 	}
 
 	ms := func(h int) int64 { return time.Date(2026, 12, 19, h, 0, 0, 0, time.UTC).UnixMilli() }

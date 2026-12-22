@@ -18,7 +18,7 @@ const maxBackup = 200 << 10 // por debajo del límite de 256 KiB de cualquier pe
 func (s *server) handleListEvents(w http.ResponseWriter, _ *http.Request, u *user) {
 	rows, err := s.db.Query(`SELECT id, type, at, method, timer, tz_offset FROM events WHERE user_id = ? ORDER BY at`, u.ID)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	defer rows.Close()
@@ -36,7 +36,7 @@ func (s *server) handleListEvents(w http.ResponseWriter, _ *http.Request, u *use
 		var timer int
 		var offset sql.NullInt64
 		if err := rows.Scan(&e.ID, &e.Type, &e.At, &e.Method, &timer, &offset); err != nil {
-			fail(w, http.StatusInternalServerError, "error")
+			fail(w, http.StatusInternalServerError, "internal")
 			return
 		}
 		e.Timer = timer == 1
@@ -61,14 +61,14 @@ func (s *server) handleGetBackup(w http.ResponseWriter, _ *http.Request, u *user
 func (s *server) handlePutBackup(w http.ResponseWriter, r *http.Request, u *user) {
 	b, err := io.ReadAll(io.LimitReader(r.Body, maxBackup+1))
 	if err != nil || len(b) > maxBackup || !strings.HasPrefix(strings.TrimSpace(string(b)), "{") {
-		fail(w, http.StatusBadRequest, "copia no válida")
+		fail(w, http.StatusBadRequest, "bad_backup")
 		return
 	}
 	now := s.now().UnixMilli()
 	_, err = s.db.Exec(`INSERT INTO backups (user_id, data, updated_at) VALUES (?, ?, ?)
 		ON CONFLICT (user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`, u.ID, string(b), now)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "no se pudo guardar")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	reply(w, map[string]any{"updatedAt": now})

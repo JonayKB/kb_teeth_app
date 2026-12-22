@@ -151,21 +151,21 @@ func (s *server) handleAuth(w http.ResponseWriter, r *http.Request) {
 		IDToken string `json:"idToken"`
 	}
 	if err := decode(r, &req); err != nil || req.IDToken == "" {
-		fail(w, http.StatusBadRequest, "falta el token")
+		fail(w, http.StatusBadRequest, "missing_token")
 		return
 	}
 	var claims *googleClaims
 	if s.devAuth && strings.HasPrefix(req.IDToken, "dev:") {
 		p := strings.SplitN(req.IDToken, ":", 3)
 		if len(p) != 3 {
-			fail(w, http.StatusBadRequest, "token de pruebas mal formado")
+			fail(w, http.StatusBadRequest, "bad_token")
 			return
 		}
 		claims = &googleClaims{Sub: p[1], GivenName: p[2]}
 	} else {
 		c, err := s.google.verify(req.IDToken)
 		if err != nil {
-			fail(w, http.StatusUnauthorized, "no se pudo comprobar la cuenta de Google")
+			fail(w, http.StatusUnauthorized, "google_failed")
 			return
 		}
 		claims = c
@@ -179,7 +179,7 @@ func (s *server) handleAuth(w http.ResponseWriter, r *http.Request) {
 		res, err := s.db.Exec(`INSERT INTO users (google_sub, name, code, created_at) VALUES (?, ?, ?, ?)`,
 			claims.Sub, trimName(name), inviteCode(), now)
 		if err != nil {
-			fail(w, http.StatusInternalServerError, "no se pudo crear la cuenta")
+			fail(w, http.StatusInternalServerError, "internal")
 			return
 		}
 		id, _ = res.LastInsertId()
@@ -187,7 +187,7 @@ func (s *server) handleAuth(w http.ResponseWriter, r *http.Request) {
 	token := randomToken()
 	if _, err := s.db.Exec(`INSERT INTO sessions (token_hash, user_id, created_at) VALUES (?, ?, ?)`,
 		hashToken(token), id, now); err != nil {
-		fail(w, http.StatusInternalServerError, "no se pudo iniciar sesión")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	u, _ := s.loadUser(id)

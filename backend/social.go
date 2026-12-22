@@ -34,7 +34,7 @@ func (s *server) handleUpdateMe(w http.ResponseWriter, r *http.Request, u *user)
 		Jokers     *bool   `json:"jokers"`
 	}
 	if err := decode(r, &req); err != nil {
-		fail(w, http.StatusBadRequest, "petición no válida")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	if req.Name != nil {
@@ -61,7 +61,7 @@ func (s *server) handleUpdateMe(w http.ResponseWriter, r *http.Request, u *user)
 	_, err := s.db.Exec(`UPDATE users SET name = ?, goal = ?, tz = ?, share_times = ?, jokers = ? WHERE id = ?`,
 		u.Name, u.Goal, u.TZ, b2i(u.ShareTimes), b2i(u.Jokers), u.ID)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "no se pudo guardar")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	if tzChanged {
@@ -72,7 +72,7 @@ func (s *server) handleUpdateMe(w http.ResponseWriter, r *http.Request, u *user)
 
 func (s *server) handleDeleteMe(w http.ResponseWriter, _ *http.Request, u *user) {
 	if _, err := s.db.Exec(`DELETE FROM users WHERE id = ?`, u.ID); err != nil {
-		fail(w, http.StatusInternalServerError, "no se pudo borrar")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	_, _ = s.db.Exec(`DELETE FROM groups WHERE id NOT IN (SELECT group_id FROM group_members)`)
@@ -105,7 +105,7 @@ func (s *server) handleEvents(w http.ResponseWriter, r *http.Request, u *user) {
 		Events []eventIn `json:"events"`
 	}
 	if err := decode(r, &req); err != nil || len(req.Events) > 500 {
-		fail(w, http.StatusBadRequest, "petición no válida")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	now := s.now()
@@ -219,7 +219,7 @@ func (s *server) areFriends(a, b int64) bool {
 func (s *server) handleFriends(w http.ResponseWriter, _ *http.Request, u *user) {
 	rows, err := s.db.Query(`SELECT u.id, u.name FROM friends f JOIN users u ON u.id = f.b WHERE f.a = ? ORDER BY u.name`, u.ID)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	defer rows.Close()
@@ -238,17 +238,17 @@ func (s *server) handleAddFriend(w http.ResponseWriter, r *http.Request, u *user
 		Code string `json:"code"`
 	}
 	if err := decode(r, &req); err != nil {
-		fail(w, http.StatusBadRequest, "petición no válida")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	code := normalizeCode(req.Code)
 	var p person
 	if err := s.db.QueryRow(`SELECT id, name FROM users WHERE code = ?`, code).Scan(&p.ID, &p.Name); err != nil {
-		fail(w, http.StatusNotFound, "No hay nadie con ese código")
+		fail(w, http.StatusNotFound, "no_user")
 		return
 	}
 	if p.ID == u.ID {
-		fail(w, http.StatusBadRequest, "Ese es tu propio código")
+		fail(w, http.StatusBadRequest, "own_code")
 		return
 	}
 	now := s.now().UnixMilli()
@@ -259,7 +259,7 @@ func (s *server) handleAddFriend(w http.ResponseWriter, r *http.Request, u *user
 func (s *server) handleRemoveFriend(w http.ResponseWriter, r *http.Request, u *user) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		fail(w, http.StatusBadRequest, "id no válido")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	_, _ = s.db.Exec(`DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`, u.ID, id, id, u.ID)
@@ -388,7 +388,7 @@ func (s *server) handleGroups(w http.ResponseWriter, _ *http.Request, u *user) {
 	rows, err := s.db.Query(`SELECT g.id, g.name, g.code, g.created_at FROM groups g
 		JOIN group_members m ON m.group_id = g.id WHERE m.user_id = ? ORDER BY g.name`, u.ID)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	type row struct {
@@ -451,13 +451,13 @@ func (s *server) handleCreateGroup(w http.ResponseWriter, r *http.Request, u *us
 		Name string `json:"name"`
 	}
 	if err := decode(r, &req); err != nil || trimName(req.Name) == "" {
-		fail(w, http.StatusBadRequest, "Ponle un nombre al grupo")
+		fail(w, http.StatusBadRequest, "group_name")
 		return
 	}
 	now := s.now()
 	res, err := s.db.Exec(`INSERT INTO groups (name, code, created_at) VALUES (?, ?, ?)`, trimName(req.Name), inviteCode(), now.UnixMilli())
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "no se pudo crear")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	id, _ := res.LastInsertId()
@@ -470,18 +470,18 @@ func (s *server) handleJoinGroup(w http.ResponseWriter, r *http.Request, u *user
 		Code string `json:"code"`
 	}
 	if err := decode(r, &req); err != nil {
-		fail(w, http.StatusBadRequest, "petición no válida")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	var id int64
 	if err := s.db.QueryRow(`SELECT id FROM groups WHERE code = ?`, normalizeCode(req.Code)).Scan(&id); err != nil {
-		fail(w, http.StatusNotFound, "No hay ningún grupo con ese código")
+		fail(w, http.StatusNotFound, "no_group")
 		return
 	}
 	var n int
 	_ = s.db.QueryRow(`SELECT COUNT(*) FROM group_members WHERE group_id = ?`, id).Scan(&n)
 	if n >= maxGroupSize {
-		fail(w, http.StatusConflict, "El grupo está lleno")
+		fail(w, http.StatusConflict, "group_full")
 		return
 	}
 	_, _ = s.db.Exec(`INSERT OR IGNORE INTO group_members (group_id, user_id, joined_day) VALUES (?, ?, ?)`, id, u.ID, u.today(s.now()))
@@ -491,7 +491,7 @@ func (s *server) handleJoinGroup(w http.ResponseWriter, r *http.Request, u *user
 func (s *server) handleLeaveGroup(w http.ResponseWriter, r *http.Request, u *user) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		fail(w, http.StatusBadRequest, "id no válido")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	_, _ = s.db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ?`, id, u.ID)
@@ -523,7 +523,7 @@ func (s *server) handleChallenges(w http.ResponseWriter, _ *http.Request, u *use
 		WHERE (from_id = ? OR to_id = ?) AND (status IN ('pending', 'active') OR start_day >= ?)
 		ORDER BY created_at DESC`, u.ID, u.ID, addDays(today, -30))
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	type row struct {
@@ -592,20 +592,20 @@ func (s *server) handleCreateChallenge(w http.ResponseWriter, r *http.Request, u
 		FriendID int64 `json:"friendId"`
 	}
 	if err := decode(r, &req); err != nil || !s.areFriends(u.ID, req.FriendID) {
-		fail(w, http.StatusBadRequest, "Solo puedes retar a tus amigos")
+		fail(w, http.StatusBadRequest, "challenge_not_friend")
 		return
 	}
 	var n int
 	_ = s.db.QueryRow(`SELECT COUNT(*) FROM challenges WHERE status IN ('pending', 'active') AND
 		((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?))`, u.ID, req.FriendID, req.FriendID, u.ID).Scan(&n)
 	if n > 0 {
-		fail(w, http.StatusConflict, "Ya tenéis un reto en marcha")
+		fail(w, http.StatusConflict, "challenge_exists")
 		return
 	}
 	res, err := s.db.Exec(`INSERT INTO challenges (from_id, to_id, status, created_at) VALUES (?, ?, 'pending', ?)`,
 		u.ID, req.FriendID, s.now().UnixMilli())
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "no se pudo crear")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	id, _ := res.LastInsertId()
@@ -615,7 +615,7 @@ func (s *server) handleCreateChallenge(w http.ResponseWriter, r *http.Request, u
 func (s *server) handleAnswerChallenge(w http.ResponseWriter, r *http.Request, u *user) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		fail(w, http.StatusBadRequest, "id no válido")
+		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	var res sql.Result
@@ -627,15 +627,15 @@ func (s *server) handleAnswerChallenge(w http.ResponseWriter, r *http.Request, u
 	case "decline":
 		res, err = s.db.Exec(`DELETE FROM challenges WHERE id = ? AND (to_id = ? OR from_id = ?) AND status = 'pending'`, id, u.ID, u.ID)
 	default:
-		fail(w, http.StatusNotFound, "respuesta no válida")
+		fail(w, http.StatusNotFound, "bad_request")
 		return
 	}
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		fail(w, http.StatusNotFound, "Ese reto ya no está pendiente")
+		fail(w, http.StatusNotFound, "challenge_not_pending")
 		return
 	}
 	reply(w, map[string]bool{"ok": true})
@@ -648,24 +648,24 @@ func (s *server) handleNudge(w http.ResponseWriter, r *http.Request, u *user) {
 		FriendID int64 `json:"friendId"`
 	}
 	if err := decode(r, &req); err != nil || !s.areFriends(u.ID, req.FriendID) {
-		fail(w, http.StatusBadRequest, "Solo puedes avisar a tus amigos")
+		fail(w, http.StatusBadRequest, "nudge_not_friend")
 		return
 	}
 	now := s.now()
 	f, err := s.loadUser(req.FriendID)
 	if err != nil {
-		fail(w, http.StatusNotFound, "no existe")
+		fail(w, http.StatusNotFound, "not_found")
 		return
 	}
 	days, _ := s.loadDays(f.ID, f.today(now))
 	if complete(days[f.today(now)], f.Goal) {
-		fail(w, http.StatusConflict, "Ya ha completado el día")
+		fail(w, http.StatusConflict, "nudge_done")
 		return
 	}
 	res, _ := s.db.Exec(`INSERT OR IGNORE INTO nudges (from_id, to_id, day, at) VALUES (?, ?, ?, ?)`,
 		u.ID, f.ID, u.today(now), now.UnixMilli())
 	if n, _ := res.RowsAffected(); n == 0 {
-		fail(w, http.StatusTooManyRequests, "Ya le has avisado hoy")
+		fail(w, http.StatusTooManyRequests, "nudge_already")
 		return
 	}
 	reply(w, map[string]bool{"ok": true})
@@ -727,7 +727,7 @@ func (s *server) handleFeed(w http.ResponseWriter, _ *http.Request, u *user) {
 		WHERE (f.user_id = ? OR f.user_id IN (SELECT b FROM friends WHERE a = ?)) AND f.at > ?
 		ORDER BY f.at DESC LIMIT 80`, u.ID, u.ID, s.now().Add(-feedPast).UnixMilli())
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error")
+		fail(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	defer rows.Close()
