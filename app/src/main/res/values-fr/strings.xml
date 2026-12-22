@@ -618,4 +618,8 @@
     <string name="api_error_nudge_not_friend">Tu ne peux prévenir que tes amis</string>
     <string name="api_error_nudge_done">Il a déjà terminé sa journée</string>
     <string name="api_error_nudge_already">Tu l\'as déjà prévenu aujourd\'hui</string>
+    <plurals name="points_label">
+        <item quantity="one">point</item>
+        <item quantity="other">points</item>
+    </plurals>
 </resources>

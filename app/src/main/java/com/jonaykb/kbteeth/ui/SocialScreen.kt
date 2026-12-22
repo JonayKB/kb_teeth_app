@@ -459,7 +459,7 @@ private fun BoardRow(rank: Int, e: BoardEntry, onLeague: () -> Unit, onClick: ()
         }
         Column(horizontalAlignment = Alignment.End) {
             Text("${e.points}", style = MaterialTheme.typography.titleLarge, color = p.ink)
-            Text("puntos", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Text(plural(R.plurals.points_label, e.points), style = MaterialTheme.typography.bodySmall, color = p.muted)
         }
     }
 }

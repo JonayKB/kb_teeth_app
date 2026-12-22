@@ -618,4 +618,8 @@
     <string name="api_error_nudge_not_friend">Du kannst nur Freunde erinnern</string>
     <string name="api_error_nudge_done">Hat den Tag schon geschafft</string>
     <string name="api_error_nudge_already">Du hast heute schon erinnert</string>
+    <plurals name="points_label">
+        <item quantity="one">Punkt</item>
+        <item quantity="other">Punkte</item>
+    </plurals>
 </resources>

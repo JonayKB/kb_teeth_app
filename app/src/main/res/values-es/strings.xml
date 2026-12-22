@@ -636,4 +636,8 @@
     <string name="api_error_nudge_not_friend">Solo puedes avisar a tus amigos</string>
     <string name="api_error_nudge_done">Ya ha completado el día</string>
     <string name="api_error_nudge_already">Ya le has avisado hoy</string>
+    <plurals name="points_label">
+        <item quantity="one">punto</item>
+        <item quantity="other">puntos</item>
+    </plurals>
 </resources>
