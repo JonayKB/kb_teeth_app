@@ -18,8 +18,12 @@ class KbApp : Application() {
     }
 }
 
-/** Texto en el idioma del móvil (o el elegido para la app en los ajustes de Android). */
-fun str(@StringRes id: Int, vararg args: Any): String = KbApp.app.getString(id, *args)
+/**
+ * Texto en el idioma del móvil (o el elegido para la app en los ajustes de Android).
+ * Sin [args] no se formatea: un `%` suelto en el texto haría fallar a `getString`.
+ */
+fun str(@StringRes id: Int, vararg args: Any): String =
+    if (args.isEmpty()) KbApp.app.getString(id) else KbApp.app.getString(id, *args)
 
 /** Texto con singular y plural según [n]. */
 fun plural(@PluralsRes id: Int, n: Int, vararg args: Any): String =
