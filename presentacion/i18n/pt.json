@@ -95,7 +95,7 @@
 "La pantalla Hoy dibuja las 24 horas: la franja de sueño, los lavados hechos, los próximos avisos y la hora actual. Debajo, cada momento del día con su estado.": "O ecrã Hoje desenha as 24 horas: o sono, as escovações feitas, os próximos avisos e a hora atual. Por baixo, cada momento do dia com o seu estado.",
 "Racha de días completos y tu mejor racha.": "Sequência de dias completos e a tua melhor sequência.",
 "Calendario de cinco semanas, coloreado por lavados.": "Calendário de cinco semanas, colorido pelas escovações.",
-"Comodín semanal: un día fallado cada 7 no rompe la racha. No suma, pero tampoco la corta.": "Joker semanal: um dia falhado a cada 7 não quebra a sequência. Não soma, mas também não a corta.",
+"Comodín semanal: un día fallado por semana, de lunes a domingo, no rompe la racha. No suma, pero tampoco la corta.": "Joker semanal: um dia falhado por semana, de segunda a domingo, não quebra a sequência. Não soma, mas também não a corta.",
 "¿Te lavas pasadas las 12? Hasta las 4:00 cuenta para el día anterior, y la racha sigue.": "Escovas depois da meia-noite? Até às 4:00 conta para o dia anterior, e a sequência continua.",
 "Si viajas, cada lavado se queda en el día de donde lo hiciste.": "Se viajares, cada escovação fica no dia de onde a fizeste.",
 "Tus horas habituales de mañana y de noche.": "As tuas horas habituais de manhã e de noite.",
