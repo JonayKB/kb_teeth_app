@@ -86,7 +86,8 @@ docker run --rm -v "$PWD":/src:z -w /src golang:1.24-alpine go test ./...
   atrás (la app sube todo su historial al entrar) ni del futuro. Los ids de los eventos los pone la app (`b<hora>`, `r<hora>`), así que
   reenviar no duplica nada.
 - **Racha**: días completos seguidos; hoy cuenta en cuanto se completa. Con el comodín activado en la
-  app (`jokers`), un día sin completar cada 7 no la corta si el anterior está completo, igual que en la app.
+  app (`jokers`), un día sin completar por semana (de lunes a domingo) no la corta si el anterior
+  está completo, igual que en la app.
 - **Copia de seguridad**: todos los lavados y enjuagues quedan en la cuenta y `GET /v1/events` los
   devuelve para juntarlos con los de otro móvil; `PUT /v1/backup` guarda los ajustes (el mismo JSON
   que la app exporta a un fichero, hasta 200 KiB) y un móvil recién instalado los recupera al entrar.

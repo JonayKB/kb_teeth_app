@@ -201,14 +201,25 @@ func TestAPI(t *testing.T) {
 }
 
 func TestStreakJoker(t *testing.T) {
-	// El 18 sin completar queda tapado por el comodín (como en la app); el 13 ya no (menos de 7 días).
+	// El viernes 18 queda tapado por el comodín de su semana (como en la app) y el domingo 13, por el de
+	// la anterior, aunque haya menos de 7 días entre los dos.
 	d := days(map[string]int{"2026-12-12": 2, "2026-12-14": 2, "2026-12-15": 2, "2026-12-16": 2, "2026-12-17": 2,
 		"2026-12-19": 2, "2026-12-20": 2, "2026-12-21": 1})
-	if got := streak(d, 2, "2026-12-21", true); got != 6 {
+	if got := streak(d, 2, "2026-12-21", true); got != 7 {
 		t.Fatalf("con comodín: %d", got)
 	}
 	if got := streak(d, 2, "2026-12-21", false); got != 2 {
 		t.Fatalf("sin comodín: %d", got)
+	}
+	// Dos fallos en la misma semana (martes 15 y viernes 18): el comodín solo tapa el último.
+	d = days(map[string]int{"2026-12-14": 2, "2026-12-16": 2, "2026-12-17": 2, "2026-12-19": 2, "2026-12-20": 2})
+	if got := streak(d, 2, "2026-12-20", true); got != 4 {
+		t.Fatalf("un comodín por semana: %d", got)
+	}
+	// Domingo 13 y lunes 14 son de semanas distintas, pero dos días seguidos sí cortan la racha.
+	d = days(map[string]int{"2026-12-12": 2, "2026-12-15": 2, "2026-12-16": 2})
+	if got := streak(d, 2, "2026-12-16", true); got != 2 {
+		t.Fatalf("dos días seguidos: %d", got)
 	}
 }
 

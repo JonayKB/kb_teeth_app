@@ -111,31 +111,38 @@ func addDays(day string, n int) string {
 
 // Días completos seguidos hasta hoy. Si hoy aún no está completo, cuenta hasta ayer (el día no ha acabado).
 //
-// Con [jokers], igual que en la app: un día sin completar cada 7 no corta la racha (no suma), siempre
-// que el día anterior a él esté completo.
+// Con [jokers], igual que en la app: un día sin completar por semana (de lunes a domingo) no corta la
+// racha (no suma), siempre que el día anterior a él esté completo.
 func streak(days map[string]dayStat, goal int, today string, jokers bool) int {
 	day := today
 	if !complete(days[day], goal) {
 		day = addDays(day, -1)
 	}
 	n := 0
-	lastJoker := ""
+	jokerWeek := ""
 	for {
 		if complete(days[day], goal) {
 			n++
 		} else {
-			free := lastJoker == "" || daysBetween(day, lastJoker) >= jokerEvery
-			if !jokers || !free || !complete(days[addDays(day, -1)], goal) {
+			week := weekOf(day)
+			if !jokers || week == jokerWeek || !complete(days[addDays(day, -1)], goal) {
 				break
 			}
-			lastJoker = day
+			jokerWeek = week
 		}
 		day = addDays(day, -1)
 	}
 	return n
 }
 
-const jokerEvery = 7
+// Lunes de la semana de [day]: el comodín se renueva cada lunes.
+func weekOf(day string) string {
+	t, err := time.Parse(dayFmt, day)
+	if err != nil {
+		return day
+	}
+	return t.AddDate(0, 0, -((int(t.Weekday())+6)%7)).Format(dayFmt)
+}
 
 // Racha de grupo: días seguidos en que todos los miembros completaron el día. Cada miembro cuenta
 // desde el día en que entró; hoy solo cuenta si ya lo han completado todos.
