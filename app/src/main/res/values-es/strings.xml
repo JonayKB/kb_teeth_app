@@ -424,6 +424,7 @@
     <string name="history_calendar">Calendario</string>
     <string name="legend_done">hecho</string>
     <string name="legend_half">a medias</string>
+    <string name="legend_none">ninguno</string>
     <string name="legend_joker">comodín</string>
     <string name="history_habits">Tus horas habituales (14 días)</string>
     <string name="history_daily">Día a día</string>

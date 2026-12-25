@@ -411,6 +411,7 @@
     <string name="history_calendar">Calendário</string>
     <string name="legend_done">feito</string>
     <string name="legend_half">a meio</string>
+    <string name="legend_none">nenhuma</string>
     <string name="legend_joker">joker</string>
     <string name="history_habits">As tuas horas habituais (14 dias)</string>
     <string name="history_daily">Dia a dia</string>

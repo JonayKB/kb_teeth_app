@@ -71,7 +71,7 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Legend(p.accent, if (goal == 1) str(R.string.legend_done) else str(R.string.legend_brushes, goal))
                     if (goal > 1) Legend(p.accent.copy(alpha = 0.35f), str(R.string.legend_half))
-                    Legend(p.surfaceAlt, "ninguno")
+                    Legend(p.surfaceAlt, str(R.string.legend_none))
                     if (stats.jokers) Legend(p.warn, str(R.string.legend_joker))
                 }
             }
