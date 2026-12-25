@@ -392,6 +392,10 @@
     <string name="home_brushes_today">heute geputzt</string>
     <string name="joker_available">Joker verfügbar</string>
     <string name="joker_used">Joker genutzt %1$s</string>
+    <string name="joker_how">So funktioniert er</string>
+    <string name="joker_rule_auto">Verpasst du einen Tag, springt er ein</string>
+    <string name="joker_rule_week">Jeden Montag ein neuer</string>
+    <string name="joker_rule_single">Zwei verpasste Tage in Folge beenden die Serie</string>
     <string name="home_scan_qr">Bad-QR scannen</string>
     <string name="home_start">Putzen starten</string>
     <string name="home_done_button">Ich habe geputzt</string>

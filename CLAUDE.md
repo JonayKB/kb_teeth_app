@@ -40,7 +40,8 @@ escanea la etiqueta NFC del baño.
     - `RinseGuide.kt`: cuenta atrás del enjuague. `SocialScreen.kt`: pestaña Amigos (Ranking,
       Retos, Grupos y Feed, elegidos arriba).
     - `Routine.kt`: editores de rutina (veces al día, modo, horarios) compartidos por Ajustes y el asistente.
-    - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha (con comodín semanal) y estadísticas. `Feedback.kt`: vibración y sonido.
+    - `DayDial.kt`: esfera de 24 h. `Stats.kt`: racha (con comodín semanal, de lunes a domingo) y estadísticas.
+      `JokerDialog.kt`: explica el comodín al tocarlo en Hoy o en Historial. `Feedback.kt`: vibración y sonido.
   - `widget/TodayWidget.kt`: widgets de pantalla de inicio (pequeño, mediano, grande, barra y columna).
 
 - Idiomas: todos los textos están en `res/values*/strings.xml` (nada escrito a mano en Kotlin: usa

@@ -392,6 +392,10 @@
     <string name="home_brushes_today">escovações hoje</string>
     <string name="joker_available">Joker disponível</string>
     <string name="joker_used">Joker usado %1$s</string>
+    <string name="joker_how">Como funciona</string>
+    <string name="joker_rule_auto">Se falhares um dia, gasta-se sozinho</string>
+    <string name="joker_rule_week">Um novo todas as segundas</string>
+    <string name="joker_rule_single">Dois dias falhados seguidos cortam a sequência</string>
     <string name="home_scan_qr">Ler o QR da casa de banho</string>
     <string name="home_start">Começar a escovar</string>
     <string name="home_done_button">Já escovei</string>

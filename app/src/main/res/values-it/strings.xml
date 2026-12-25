@@ -392,6 +392,10 @@
     <string name="home_brushes_today">spazzolate oggi</string>
     <string name="joker_available">Jolly disponibile</string>
     <string name="joker_used">Jolly usato %1$s</string>
+    <string name="joker_how">Come funziona</string>
+    <string name="joker_rule_auto">Se salti un giorno, si usa da solo</string>
+    <string name="joker_rule_week">Uno nuovo ogni lunedì</string>
+    <string name="joker_rule_single">Due giorni saltati di fila spezzano la serie</string>
     <string name="home_scan_qr">Scansiona il QR del bagno</string>
     <string name="home_start">Inizia a lavarti i denti</string>
     <string name="home_done_button">Mi sono lavato i denti</string>

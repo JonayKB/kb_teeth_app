@@ -5,6 +5,7 @@ import com.jonaykb.kbteeth.str
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +51,8 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
     val stats = Stats.of(store)
     val today = today()
     val days = (0L until 21L).map { today.minusDays(it) }
+    var jokerInfo by remember { mutableStateOf(false) }
+    if (jokerInfo) JokerDialog(stats) { jokerInfo = false }
 
     LazyColumn(
         modifier.fillMaxSize().padding(horizontal = 20.dp),
@@ -67,12 +74,12 @@ fun HistoryScreen(version: Int, modifier: Modifier = Modifier) {
         item {
             Panel {
                 Eyebrow(str(R.string.history_calendar))
-                MonthGrid(stats, today)
+                MonthGrid(stats, today, onJoker = { jokerInfo = true })
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Legend(p.accent, if (goal == 1) str(R.string.legend_done) else str(R.string.legend_brushes, goal))
                     if (goal > 1) Legend(p.accent.copy(alpha = 0.35f), str(R.string.legend_half))
                     Legend(p.surfaceAlt, str(R.string.legend_none))
-                    if (stats.jokers) Legend(p.warn, str(R.string.legend_joker))
+                    if (stats.jokers) Legend(p.warn, str(R.string.legend_joker)) { jokerInfo = true }
                 }
             }
         }
@@ -129,7 +136,7 @@ private fun StatTile(label: String, value: Int, suffix: String, unit: String, mo
 }
 
 @Composable
-private fun MonthGrid(stats: Stats, today: LocalDate) {
+private fun MonthGrid(stats: Stats, today: LocalDate, onJoker: () -> Unit) {
     val p = Kb.colors
     val start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(4)
     val jokers = stats.jokersUsed(today).toSet()
@@ -160,6 +167,7 @@ private fun MonthGrid(stats: Stats, today: LocalDate) {
                                 when {
                                     day == today -> Modifier.border(2.dp, p.ink, RoundedCornerShape(10.dp))
                                     day in jokers -> Modifier.border(2.dp, p.warn, RoundedCornerShape(10.dp))
+                                        .clickable(onClickLabel = str(R.string.joker_how), onClick = onJoker)
                                     else -> Modifier
                                 }
                             ),
@@ -182,8 +190,11 @@ private fun MonthGrid(stats: Stats, today: LocalDate) {
 }
 
 @Composable
-private fun Legend(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Legend(color: Color, label: String, onClick: (() -> Unit)? = null) {
+    Row(
+        if (onClick != null) Modifier.clickable(onClickLabel = str(R.string.joker_how), onClick = onClick) else Modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.bodySmall, color = Kb.colors.muted)

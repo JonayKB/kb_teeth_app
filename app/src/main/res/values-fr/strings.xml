@@ -392,6 +392,10 @@
     <string name="home_brushes_today">brossages aujourd\'hui</string>
     <string name="joker_available">Joker disponible</string>
     <string name="joker_used">Joker utilisé %1$s</string>
+    <string name="joker_how">Comment ça marche</string>
+    <string name="joker_rule_auto">Un jour manqué ? Il s\'utilise tout seul</string>
+    <string name="joker_rule_week">Un nouveau chaque lundi</string>
+    <string name="joker_rule_single">Deux jours manqués de suite coupent la série</string>
     <string name="home_scan_qr">Scanner le QR de la salle de bain</string>
     <string name="home_start">Commencer le brossage</string>
     <string name="home_done_button">Je me suis brossé</string>

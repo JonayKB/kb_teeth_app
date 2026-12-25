@@ -405,6 +405,10 @@
     <string name="home_brushes_today">lavados hoy</string>
     <string name="joker_available">Comodín disponible</string>
     <string name="joker_used">Comodín usado %1$s</string>
+    <string name="joker_how">Cómo funciona</string>
+    <string name="joker_rule_auto">Si fallas un día, se gasta solo</string>
+    <string name="joker_rule_week">Uno nuevo cada lunes</string>
+    <string name="joker_rule_single">Dos fallos seguidos cortan la racha</string>
     <string name="home_scan_qr">Escanear el QR del baño</string>
     <string name="home_start">Empezar a lavarme</string>
     <string name="home_done_button">Ya me he lavado</string>

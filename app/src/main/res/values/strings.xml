@@ -393,6 +393,10 @@
     <string name="home_brushes_today">brushes today</string>
     <string name="joker_available">Joker available</string>
     <string name="joker_used">Joker used %1$s</string>
+    <string name="joker_how">How it works</string>
+    <string name="joker_rule_auto">Miss a day and it\'s used for you</string>
+    <string name="joker_rule_week">A new one every Monday</string>
+    <string name="joker_rule_single">Two misses in a row end the streak</string>
     <string name="home_scan_qr">Scan the bathroom QR</string>
     <string name="home_start">Start brushing</string>
     <string name="home_done_button">I\'ve brushed</string>
