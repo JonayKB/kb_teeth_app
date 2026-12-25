@@ -306,7 +306,7 @@
     <string name="hits">%1$d/%2$d riusciti</string>
     <string name="learn_reset">Ricomincia a imparare da zero</string>
     <string name="joker">Jolly settimanale</string>
-    <string name="joker_text">Un giorno saltato ogni 7 non spezza la serie (non conta, ma neanche la interrompe)</string>
+    <string name="joker_text">Un giorno saltato a settimana, da lunedì a domenica, non spezza la serie (non conta, ma neanche la interrompe)</string>
     <string name="brush_change">Promemoria per cambiare lo spazzolino</string>
     <string name="brush_change_text">Con le setole consumate pulisce molto peggio. I dentisti consigliano di cambiarlo ogni 3 o 4 mesi</string>
     <string name="brush_every">Cambialo ogni</string>

@@ -306,7 +306,7 @@
     <string name="hits">%1$d/%2$d getroffen</string>
     <string name="learn_reset">Neu lernen</string>
     <string name="joker">Wochen-Joker</string>
-    <string name="joker_text">Ein verpasster Tag alle 7 reißt die Serie nicht (zählt nicht, unterbricht sie aber auch nicht)</string>
+    <string name="joker_text">Ein verpasster Tag pro Woche, von Montag bis Sonntag, reißt die Serie nicht (zählt nicht, unterbricht sie aber auch nicht)</string>
     <string name="brush_change">Erinnerung zum Zahnbürstenwechsel</string>
     <string name="brush_change_text">Mit abgenutzten Borsten putzt sie viel schlechter. Zahnärzte empfehlen einen Wechsel alle 3 bis 4 Monate</string>
     <string name="brush_every">Wechseln alle</string>

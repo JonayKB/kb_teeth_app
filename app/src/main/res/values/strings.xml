@@ -307,7 +307,7 @@
     <string name="hits">%1$d/%2$d on time</string>
     <string name="learn_reset">Start learning from scratch</string>
     <string name="joker">Weekly joker</string>
-    <string name="joker_text">One missed day every 7 doesn\'t break the streak (it doesn\'t add, but it doesn\'t cut it either)</string>
+    <string name="joker_text">One missed day a week, Monday to Sunday, doesn\'t break the streak (it doesn\'t add, but it doesn\'t cut it either)</string>
     <string name="brush_change">Reminder to change your toothbrush</string>
     <string name="brush_change_text">Worn bristles clean much worse. Dentists recommend changing it every 3 or 4 months</string>
     <string name="brush_every">Change it every</string>

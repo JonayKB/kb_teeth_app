@@ -1,19 +1,22 @@
 package com.jonaykb.kbteeth.ui
 
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 /**
  * Cálculos sobre el historial de lavados.
  *
- * @param jokers comodín: un día sin completar cada 7 días no rompe la racha (no suma, pero tampoco
- * la corta). Solo tapa un día suelto entre días completos.
+ * @param jokers comodín: un día sin completar por semana (de lunes a domingo) no rompe la racha (no
+ * suma, pero tampoco la corta). Solo tapa un día suelto entre días completos.
  */
 class Stats(brushes: List<Long>, val goal: Int = 2, val jokers: Boolean = false) {
     companion object {
         fun of(store: com.jonaykb.kbteeth.data.Store) =
             Stats(store.brushes(), store.dailyGoal, store.jokerEnabled)
 
-        private const val JOKER_EVERY_DAYS = 7L
+        /** Lunes de la semana de [day]: el comodín se renueva cada lunes. */
+        fun weekOf(day: LocalDate) = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     }
 
     val byDay: Map<LocalDate, List<Long>> = brushes.groupBy { logicalDate(it) }
@@ -31,7 +34,7 @@ class Stats(brushes: List<Long>, val goal: Int = 2, val jokers: Boolean = false)
             if (complete(day)) {
                 n++
             } else {
-                val free = used.lastOrNull()?.let { it.toEpochDay() - day.toEpochDay() >= JOKER_EVERY_DAYS } ?: true
+                val free = used.none { weekOf(it) == weekOf(day) }
                 // El comodín solo une dos tramos: el día anterior tiene que estar completo.
                 if (!jokers || !free || !complete(day.minusDays(1))) break
                 used += day
@@ -49,9 +52,9 @@ class Stats(brushes: List<Long>, val goal: Int = 2, val jokers: Boolean = false)
     /** Días de la racha actual salvados con comodín (del más reciente al más antiguo). */
     fun jokersUsed(today: LocalDate = today()): List<LocalDate> = walk(streakEnd(today)).second
 
-    /** El comodín se puede usar si el último de la racha actual fue hace 7 días o más. */
+    /** El comodín se puede usar si la racha actual no ha gastado ya el de esta semana. */
     fun jokerAvailable(today: LocalDate = today()): Boolean =
-        jokers && jokersUsed(today).firstOrNull()?.let { today.toEpochDay() - it.toEpochDay() >= JOKER_EVERY_DAYS } ?: jokers
+        jokers && jokersUsed(today).none { weekOf(it) == weekOf(today) }
 
     fun bestStreak(): Int = byDay.keys.filter { complete(it) }.maxOfOrNull { walk(it).first } ?: 0
 

@@ -306,7 +306,7 @@
     <string name="hits">%1$d/%2$d réussis</string>
     <string name="learn_reset">Recommencer l\'apprentissage à zéro</string>
     <string name="joker">Joker hebdomadaire</string>
-    <string name="joker_text">Un jour manqué tous les 7 ne casse pas la série (il ne compte pas, mais ne la coupe pas non plus)</string>
+    <string name="joker_text">Un jour manqué par semaine, du lundi au dimanche, ne casse pas la série (il ne compte pas, mais ne la coupe pas non plus)</string>
     <string name="brush_change">Rappel pour changer de brosse à dents</string>
     <string name="brush_change_text">Avec des poils usés, elle nettoie bien moins. Les dentistes recommandent de la changer tous les 3 ou 4 mois</string>
     <string name="brush_every">La changer tous les</string>

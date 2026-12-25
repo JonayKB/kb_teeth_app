@@ -112,7 +112,7 @@ class Store(context: Context) {
     var fixedMorningMin by int("fixedMorningMin", 8 * 60)
     var fixedMiddayMin by int("fixedMiddayMin", 14 * 60 + 30)
     var fixedNightMin by int("fixedNightMin", 22 * 60 + 30)
-    /** Comodín semanal: un día fallado cada 7 no rompe la racha. */
+    /** Comodín semanal: un día fallado por semana (de lunes a domingo) no rompe la racha. */
     var jokerEnabled: Boolean
         get() = p.getBoolean("jokerEnabled", true)
         set(v) { p.edit().putBoolean("jokerEnabled", v).commit() }

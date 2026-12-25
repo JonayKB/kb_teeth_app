@@ -317,7 +317,7 @@
     <string name="hits">%1$d/%2$d bien</string>
     <string name="learn_reset">Empezar a aprender de cero</string>
     <string name="joker">Comodín semanal</string>
-    <string name="joker_text">Un día fallado cada 7 no rompe la racha (no suma, pero tampoco la corta)</string>
+    <string name="joker_text">Un día fallado por semana, de lunes a domingo, no rompe la racha (no suma, pero tampoco la corta)</string>
     <string name="brush_change">Aviso para cambiar el cepillo</string>
     <string name="brush_change_text">Con las cerdas gastadas limpia mucho peor. Los dentistas recomiendan cambiarlo cada 3 o 4 meses</string>
     <string name="brush_every">Cambiarlo cada</string>

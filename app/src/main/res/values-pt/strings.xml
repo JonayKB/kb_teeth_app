@@ -306,7 +306,7 @@
     <string name="hits">%1$d/%2$d certos</string>
     <string name="learn_reset">Começar a aprender do zero</string>
     <string name="joker">Joker semanal</string>
-    <string name="joker_text">Um dia falhado a cada 7 não quebra a sequência (não soma, mas também não a corta)</string>
+    <string name="joker_text">Um dia falhado por semana, de segunda a domingo, não quebra a sequência (não soma, mas também não a corta)</string>
     <string name="brush_change">Aviso para mudar a escova</string>
     <string name="brush_change_text">Com as cerdas gastas limpa muito pior. Os dentistas recomendam mudá-la a cada 3 ou 4 meses</string>
     <string name="brush_every">Mudar a cada</string>

@@ -59,8 +59,9 @@ Presentación de la app: https://teeth.jonaykb.com (código en [`presentacion/`]
 - **Respuesta al registrar**: animación, vibración y sonido (desactivable).
 - **Hoy**: esfera de 24 h con tu sueño, tus lavados y los próximos avisos.
 - **Historial**: racha, mejor racha, calendario de 5 semanas y tus horas habituales.
-- **Comodín semanal** (desactivable): un día fallado cada 7 no rompe la racha. No suma, pero tampoco la corta,
-  y solo tapa un día suelto entre días completos. Se marca en el calendario.
+- **Comodín semanal** (desactivable): un día fallado por semana, de lunes a domingo, no rompe la racha. No suma,
+  pero tampoco la corta, y solo tapa un día suelto entre días completos. Se marca en el calendario y, al tocarlo
+  (ahí o en Hoy), explica cómo funciona.
 - **Cambio de cepillo**: aviso cada 90 días (ajustable), como recomiendan los dentistas, con botones para
   marcarlo como cambiado o recordarlo mañana. También aparece en la pantalla Hoy.
 - **Widgets** en cinco formatos con el mismo diseño que la app:
